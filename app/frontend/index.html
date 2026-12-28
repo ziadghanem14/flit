@@ -2,121 +2,272 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Flit</title>
 <style>
-  :root{--cream:#f7ecd8;--paper:#fffaf0;--ink:#22304a;--orange:#ef8438;--terra:#dd7140;--teal:#2f9aa6;--line:#e7d5b8;--muted:#7a6a55}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--cream);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;padding:18px}
-  .wrap{max-width:1080px;margin:0 auto}
-  header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px}
-  h1{font-size:30px;margin:0}
-  h1 small{display:block;font-size:14px;font-weight:500;color:var(--muted);margin-top:3px}
-  .status{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700}
-  .stage{background:var(--paper);border:1px solid var(--line);border-radius:26px;padding:10px;box-shadow:0 18px 44px rgba(120,85,40,.14)}
-  canvas{display:block;width:100%;aspect-ratio:16/8;border-radius:18px;background:#f3e5cb}
-  .bar{height:10px;background:#eadfc8;border-radius:999px;margin-top:14px;overflow:hidden}
-  .bar i{display:block;height:100%;width:0;background:var(--orange);border-radius:999px;transition:width .15s linear}
-  .peers{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px;align-items:center}
-  .peers b{font-size:14px}
-  .chip{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
-  .chip.sel{background:var(--teal);border-color:var(--teal);color:#fff}
-  .chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#57b06a;margin-inline-end:7px}
-  .drop{margin-top:14px;border:2.5px dashed #d9bd8f;border-radius:22px;background:#fff6e3;padding:30px 18px;text-align:center;cursor:pointer;transition:.15s}
-  .drop.over{border-color:var(--orange);background:#ffedd6;transform:scale(1.01)}
-  .drop .big{font-size:20px;font-weight:800}
-  .drop .small{color:var(--muted);font-size:13px;margin-top:5px}
-  .row{display:flex;gap:9px;margin-top:14px;flex-wrap:wrap}
-  .row input{flex:1;min-width:220px;border:1.5px solid var(--line);border-radius:999px;padding:12px 18px;font:inherit;background:var(--paper)}
-  button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:11px 20px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-  button.primary{background:var(--orange);border-color:var(--orange);color:#fff}
-  button:disabled{opacity:.45;cursor:default}
-  .log{margin-top:16px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px 18px}
-  .log h2{font-size:15px;margin:0 0 8px}
-  .log div{font-size:14px;padding:5px 0;border-top:1px solid #f0e2c8;color:#4a3f30}
-  .log div:first-of-type{border-top:none}
-  .empty{color:var(--muted)}
+  :root{
+    --bg:#f7ecd8; --card:#fffaf0; --ink:#22304a; --muted:#8a7a63;
+    --orange:#ef8438; --terra:#dd7140; --teal:#2f9aa6; --line:#ecdcc0;
+    --shadow:0 14px 34px rgba(140,95,45,.14);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;padding:20px 18px 120px}
+  .wrap{max-width:560px;margin:0 auto}
+  @media(min-width:900px){.wrap{max-width:760px}}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .logo{display:flex;align-items:center;gap:12px}
+  .logo .mark{width:52px;height:52px;border-radius:18px;background:var(--orange);
+    display:grid;place-items:center;box-shadow:var(--shadow)}
+  .logo h1{font-size:34px;margin:0;letter-spacing:-.5px;line-height:1}
+  .logo small{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-top:4px}
+  .status{background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:9px 15px;font-size:13px;font-weight:700;max-width:46vw;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .status i{display:inline-block;width:8px;height:8px;border-radius:50%;
+    background:#57b06a;margin-inline-end:7px}
+  .hero{position:relative;margin:22px 0 8px;text-align:center}
+  .radar{position:relative;width:min(78vw,340px);aspect-ratio:1;margin:0 auto}
+  .ring{position:absolute;inset:0;border:2px solid rgba(47,154,166,.28);border-radius:50%}
+  .ring:nth-child(2){inset:16%;border-color:rgba(47,154,166,.4)}
+  .ring:nth-child(3){inset:32%;border-color:rgba(239,132,56,.45)}
+  .pulse{position:absolute;inset:32%;border-radius:50%;
+    border:2px solid rgba(239,132,56,.7);animation:pulse 2.6s ease-out infinite}
+  @keyframes pulse{0%{transform:scale(.55);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+  .core{position:absolute;inset:36%;border-radius:50%;background:var(--card);
+    box-shadow:var(--shadow);display:grid;place-items:center}
+  .dot{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--teal);
+    border:3px solid var(--card);box-shadow:0 4px 10px rgba(0,0,0,.18)}
+  .hero h2{font-size:26px;margin:18px 0 6px}
+  .hero p{color:var(--muted);margin:0;font-size:15px}
+  .section{font-size:15px;font-weight:800;margin:26px 4px 12px;
+    display:flex;justify-content:space-between;align-items:center}
+  .section button{border:none;background:none;color:var(--terra);
+    font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+  .peer{display:flex;align-items:center;gap:14px;background:var(--card);
+    border:2px solid transparent;border-radius:24px;padding:16px;margin-bottom:12px;
+    box-shadow:0 8px 22px rgba(140,95,45,.09);cursor:pointer;transition:.15s;width:100%;
+    font:inherit;text-align:start;color:var(--ink)}
+  .peer.sel{border-color:var(--orange)}
+  .peer .avatar{width:56px;height:56px;border-radius:19px;flex:none;
+    display:grid;place-items:center;background:#fdeeda}
+  .peer b{font-size:18px;display:block}
+  .peer span{color:var(--muted);font-size:13px}
+  .peer .check{margin-inline-start:auto;width:30px;height:30px;border-radius:50%;
+    border:2px solid var(--line);display:grid;place-items:center;color:#fff;flex:none}
+  .peer.sel .check{background:var(--orange);border-color:var(--orange)}
+  .empty{background:var(--card);border:1.5px dashed #dcc49c;border-radius:24px;
+    padding:22px;text-align:center;color:var(--muted);font-size:14px;line-height:1.7}
+  .cta{width:100%;border:none;border-radius:999px;background:var(--orange);color:#fff;
+    font:inherit;font-size:19px;font-weight:800;padding:19px;cursor:pointer;
+    box-shadow:0 16px 30px rgba(239,132,56,.35);margin-top:8px}
+  .cta:active{transform:scale(.985)}
+  .row{display:flex;gap:10px;margin-top:14px}
+  .row input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:999px;
+    padding:15px 19px;font:inherit;background:var(--card);color:var(--ink)}
+  .row button{border:none;border-radius:999px;background:var(--ink);color:#fff;
+    font:inherit;font-weight:800;padding:0 24px;cursor:pointer}
+  .manual{display:flex;gap:10px;margin-top:12px}
+  .manual input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:999px;
+    padding:12px 17px;font:inherit;background:transparent;color:var(--ink);font-size:13px}
+  .manual button{border:1.5px solid var(--line);border-radius:999px;background:var(--card);
+    font:inherit;font-weight:700;padding:0 18px;cursor:pointer;color:var(--ink);font-size:13px}
+  .file{display:flex;align-items:center;gap:14px;background:var(--card);
+    border-radius:22px;padding:15px 17px;margin-bottom:11px;
+    box-shadow:0 8px 22px rgba(140,95,45,.08)}
+  .file .ic{width:48px;height:48px;border-radius:16px;background:#e8f4f5;
+    display:grid;place-items:center;flex:none}
+  .file b{display:block;font-size:15px;word-break:break-all}
+  .file span{color:var(--muted);font-size:13px}
+  .file .dir{margin-inline-start:auto;font-size:12px;font-weight:800;
+    padding:6px 12px;border-radius:999px;flex:none}
+  .dir.in{background:#e6f4e9;color:#2e7d46}
+  .dir.out{background:#fdeeda;color:var(--terra)}
+  .receive{text-align:center;padding:34px 10px 10px}
+  .receive .big-plane{animation:bob 3s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-14px) rotate(3deg)}}
+  .receive h2{font-size:28px;margin:20px 0 8px}
+  .receive p{color:var(--muted);line-height:1.8;margin:0}
+  .progress-card{position:fixed;inset-inline:18px;bottom:104px;max-width:524px;margin:0 auto;
+    background:var(--ink);color:#fff;border-radius:26px;padding:18px 20px;
+    box-shadow:0 22px 44px rgba(34,48,74,.4);display:none;z-index:30}
+  .progress-card.show{display:block}
+  .progress-card .top{display:flex;justify-content:space-between;font-weight:800;margin-bottom:12px}
+  .bar{height:10px;background:rgba(255,255,255,.18);border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--orange);border-radius:999px;transition:width .15s}
+  nav{position:fixed;bottom:20px;inset-inline:18px;max-width:524px;margin:0 auto;
+    background:var(--card);border:1px solid var(--line);border-radius:999px;
+    box-shadow:var(--shadow);display:flex;padding:7px;z-index:20}
+  nav button{flex:1;border:none;background:none;font:inherit;font-weight:800;
+    font-size:15px;color:var(--muted);padding:13px 6px;border-radius:999px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:8px}
+  nav button.on{background:var(--orange);color:#fff}
+  .tab{display:none}
+  .tab.on{display:block}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>Flit<small>ارمِ الملف… وهو يوصل لجهاز على نفس الشبكة</small></h1>
-    <div class="status" id="status">جاهز للإقلاع</div>
+    <div class="logo">
+      <div class="mark">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+          <path d="M22 2 11 13" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          <path d="M22 2 15 22l-4-9-9-4Z" fill="#fff"/>
+        </svg>
+      </div>
+      <h1>Flit<small>ابعت ملفاتك على نفس الشبكة</small></h1>
+    </div>
+    <div class="status"><i></i><span id="status">جاهز</span></div>
   </header>
-  <div class="stage"><canvas id="scene" width="1280" height="640"></canvas></div>
-  <div class="bar"><i id="progress"></i></div>
 
-  <div class="peers"><b>ابعت لمين؟</b><span id="peerList"><span class="empty">بدور على أجهزة…</span></span>
-    <button id="refresh">دور تاني</button>
-    <input id="manual" placeholder="أو اكتب عنوان الجهاز يدوي: 192.168.1.5:47821" style="flex:1;min-width:240px;border:1.5px solid var(--line);border-radius:999px;padding:10px 16px;font:inherit;background:var(--paper)">
-    <button id="addManual">ضيفه</button></div>
+  <section class="tab on" id="tab-send">
+    <div class="hero">
+      <div class="radar">
+        <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+        <div class="pulse"></div>
+        <span class="dot" style="top:12%;inset-inline-start:22%"></span>
+        <span class="dot" style="top:26%;inset-inline-end:8%;background:var(--orange)"></span>
+        <span class="dot" style="bottom:16%;inset-inline-start:12%"></span>
+        <div class="core">
+          <svg width="54" height="54" viewBox="0 0 24 24" fill="none">
+            <path d="M22 2 11 13" stroke="#dd7140" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M22 2 15 22l-4-9-9-4Z" fill="#ef8438"/>
+          </svg>
+        </div>
+      </div>
+      <h2>مين هيستلم؟</h2>
+      <p>الأجهزة اللي فاتحة Flit على نفس الواي فاي هتظهر هنا</p>
+    </div>
+    <div class="section">الأجهزة القريبة <button id="refresh">دور تاني</button></div>
+    <div id="peerList"><div class="empty">بدور على أجهزة…</div></div>
+    <button class="cta" id="pick">اختار ملفات وابعتها</button>
+    <input type="file" id="file" multiple hidden>
+    <div class="row">
+      <input id="text" placeholder="أو ابعت رسالة أو لينك">
+      <button id="sendText">ابعت</button>
+    </div>
+    <div class="manual">
+      <input id="manual" placeholder="عنوان جهاز يدوي: 192.168.1.5:47821">
+      <button id="addManual">ضيفه</button>
+    </div>
+  </section>
 
-  <div class="drop" id="drop">
-    <div class="big">اسحب ملف وارميه هنا</div>
-    <div class="small">أو دوس عشان تختار ملف من جهازك — هيتحول لFlit ويطير</div>
-    <input type="file" id="file" hidden>
-  </div>
+  <section class="tab" id="tab-receive">
+    <div class="receive">
+      <svg class="big-plane" width="150" height="150" viewBox="0 0 24 24" fill="none">
+        <path d="M22 2 11 13" stroke="#dd7140" stroke-width="1" stroke-linecap="round"/>
+        <path d="M22 2 15 22l-4-9-9-4Z" fill="#ef8438"/>
+      </svg>
+      <h2>جاهز يستقبل</h2>
+      <p>خلي Flit مفتوح على الجهاز التاني على نفس الواي فاي،<br>
+      والملفات اللي توصلك هتنزل في التنزيلات تحت Flit</p>
+    </div>
+    <div class="section">آخر اللي وصل</div>
+    <div id="receivedList"><div class="empty">لسه مفيش حاجة وصلت</div></div>
+  </section>
 
-  <div class="row">
-    <input id="text" placeholder="أو اكتب رسالة أو لينك وابعتها على الطيارة">
-    <button id="sendText" class="primary">ابعت الرسالة</button>
-  </div>
-
-  <div class="row" id="pinRow" style="display:none">
-    <input id="pin" inputmode="numeric" placeholder="الرقم السري اللي ظاهر على شاشة الكمبيوتر">
-    <button id="savePin" class="primary">دخول</button>
-  </div>
-
-  <div class="drop" id="uploadDrop">
-    <div class="big">ابعت للجهاز ده</div>
-    <div class="small">من موبايلك: دوس واختار صور أو ملفات، هتطير للكمبيوتر على طول</div>
-    <input type="file" id="uploadFile" multiple hidden>
-  </div>
-  <div class="row">
-    <input id="uploadText" placeholder="أو ابعت رسالة أو لينك للجهاز ده">
-    <button id="sendUploadText" class="primary">ابعت</button>
-  </div>
-
-  <div class="log"><h2>ملفات على الجهاز ده — دوس عشان تنزلها</h2><div id="files"><div class="empty">بدور…</div></div></div>
-
-  <div class="log"><h2>آخر الرحلات</h2><div id="log"><div class="empty">لسه مفيش رحلات</div></div></div>
+  <section class="tab" id="tab-files">
+    <div class="section">ملفات على الجهاز ده</div>
+    <div id="filesList"><div class="empty">بدور…</div></div>
+    <div class="section">آخر الرحلات</div>
+    <div id="logList"><div class="empty">لسه مفيش رحلات</div></div>
+  </section>
 </div>
 
+<div class="progress-card" id="progressCard">
+  <div class="top"><span id="progressLabel">الطيارة طايرة…</span><span id="progressPct">0%</span></div>
+  <div class="bar"><i id="progressBar"></i></div>
+</div>
+
+<nav>
+  <button data-tab="send" class="on">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    ابعت
+  </button>
+  <button data-tab="receive">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    استقبل
+  </button>
+  <button data-tab="files">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    الملفات
+  </button>
+</nav>
+
 <script>
-// جسر بين الواجهة وأوامر Rust في Tauri
 const invoke = window.__TAURI__.core.invoke;
-window.fetch = async (url, opts = {}) => {
-  const u = new URL(url, 'http://app');
-  const q = Object.fromEntries(u.searchParams.entries());
-  const reply = (data) => ({ ok: true, json: async () => data, text: async () => 'وصل' });
-  const fail = (e) => ({ ok: false, json: async () => ({}), text: async () => String(e) });
-  try {
-    if (u.pathname === '/api/peers') return reply(await invoke('list_peers'));
-    if (u.pathname === '/api/state') return reply(await invoke('get_state'));
-    if (u.pathname === '/api/files') return reply(await invoke('list_files'));
-    if (u.pathname === '/api/send') {
-      const buf = new Uint8Array(await opts.body.arrayBuffer());
-      await invoke('send_bytes', { addr: q.addr, peer: q.peer, name: q.name, data: Array.from(buf) });
-      return reply({});
-    }
-    if (u.pathname === '/api/text') {
-      await invoke('send_text_cmd', { addr: q.addr, peer: q.peer, text: opts.body });
-      return reply({});
-    }
-    if (u.pathname === '/api/upload') {
-      const buf = new Uint8Array(await opts.body.arrayBuffer());
-      await invoke('save_bytes', { name: q.name, data: Array.from(buf) });
-      return reply({});
-    }
-    if (u.pathname === '/api/upload-text') {
-      await invoke('save_text', { text: opts.body });
-      return reply({});
-    }
-    return fail('unknown ' + u.pathname);
-  } catch (e) { return fail(e); }
+const $ = id => document.getElementById(id);
+let peers = [], selected = null;
+
+document.querySelectorAll('nav button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b === btn));
+    document.querySelectorAll('.tab').forEach(t =>
+      t.classList.toggle('on', t.id === 'tab-' + btn.dataset.tab));
+    if (btn.dataset.tab === 'files') loadFiles();
+  };
+});
+
+const deviceIcon = `<svg width="28" height="28" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="12" rx="2" stroke="#dd7140" stroke-width="2"/><path d="M9 20h6M12 16v4" stroke="#dd7140" stroke-width="2" stroke-linecap="round"/></svg>`;
+const fileIcon = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M7 3h7l4 4v14H7Z" stroke="#2f9aa6" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v4h4" stroke="#2f9aa6" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const checkIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="m5 13 4 4L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+function renderPeers() {
+  const box = $('peerList');
+  if (!peers.length) {
+    box.innerHTML = `<div class="empty">مش لاقي أجهزة لسه<br>افتح Flit على الجهاز التاني وخليكم على نفس الواي فاي</div>`;
+    selected = null;
+    return;
+  }
+  if (!selected || !peers.find(p => p.addr === selected)) selected = peers[0].addr;
+  box.innerHTML = peers.map(p => `
+    <button class="peer ${p.addr === selected ? 'sel' : ''}" data-addr="${p.addr}">
+      <span class="avatar">${deviceIcon}</span>
+      <span><b>${p.name}</b><span>${p.addr}</span></span>
+      <span class="check">${p.addr === selected ? checkIcon : ''}</span>
+    </button>`).join('');
+  box.querySelectorAll('.peer').forEach(el =>
+    el.onclick = () => { selected = el.dataset.addr; renderPeers(); });
+}
+
+async function loadPeers() {
+  try { peers = await invoke('list_peers'); } catch (e) { peers = []; }
+  renderPeers();
+}
+$('refresh').onclick = loadPeers;
+$('addManual').onclick = () => {
+  const addr = $('manual').value.trim();
+  if (!addr) return;
+  if (!peers.find(p => p.addr === addr)) peers.push({ name: addr, addr });
+  selected = addr;
+  renderPeers();
 };
-// سحب ملفات من سطح المكتب (ويندوز)
+function peerName() {
+  const p = peers.find(p => p.addr === selected);
+  return p ? p.name : '';
+}
+async function sendFile(file) {
+  if (!selected) { alert('اختار جهاز الأول — افتح Flit على الجهاز التاني'); return; }
+  const buf = new Uint8Array(await file.arrayBuffer());
+  await invoke('send_bytes', { addr: selected, peer: peerName(), name: file.name, data: Array.from(buf) });
+}
+$('pick').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  for (const f of $('file').files) {
+    try { await sendFile(f); } catch (e) { alert('ما وصلش ' + f.name + ': ' + e); }
+  }
+  $('file').value = '';
+};
+$('sendText').onclick = async () => {
+  const text = $('text').value.trim();
+  if (!text) return;
+  if (!selected) { alert('اختار جهاز الأول'); return; }
+  try {
+    await invoke('send_text_cmd', { addr: selected, peer: peerName(), text });
+    $('text').value = '';
+  } catch (e) { alert('ما وصلتش: ' + e); }
+};
 if (window.__TAURI__.event) {
   window.__TAURI__.event.listen('tauri://drag-drop', async (event) => {
     const paths = (event.payload && event.payload.paths) || [];
@@ -126,211 +277,55 @@ if (window.__TAURI__.event) {
     }
   });
 }
-</script>
-<script>
-const $=id=>document.getElementById(id);
-const isLocal=true; // تطبيق أصلي، مفيش رقم سري
-let pin=localStorage.getItem('flit-pin')||'';
-function api(url){return url+(url.includes('?')?'&':'?')+'pin='+encodeURIComponent(pin);}
-if(!isLocal){$('pinRow').style.display='flex';$('pin').value=pin;}
-$('savePin').onclick=()=>{pin=$('pin').value.trim();localStorage.setItem('flit-pin',pin);loadPeers();loadFiles();poll();};
-let peers=[],selected=null,lastEvent=0,flying=0,flyDir=1,progress=-1;
-
-async function loadPeers(){
-  try{
-    peers=await (await fetch(api('/api/peers'))).json();
-    const box=$('peerList');
-    if(!peers.length){box.innerHTML='<span class="empty">مش لاقي أجهزة — شغل Flit على الجهاز التاني وخليكم على نفس الواي فاي</span>';selected=null;return;}
-    if(!selected||!peers.find(p=>p.addr===selected)) selected=peers[0].addr;
-    box.innerHTML=peers.map(p=>
-      `<button class="chip ${p.addr===selected?'sel':''}" data-addr="${p.addr}"><span class="dot"></span>${p.name}</button>`).join('');
-    box.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{selected=c.dataset.addr;loadPeers();});
-  }catch(e){$('peerList').innerHTML='<span class="empty">حصلت مشكلة في البحث</span>';}
+function humanSize(n) {
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB';
+  if (n < 1024 * 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + ' MB';
+  return (n / 1024 / 1024 / 1024).toFixed(2) + ' GB';
 }
-$('refresh').onclick=loadPeers;
-$('addManual').onclick=()=>{
-  const addr=$('manual').value.trim();if(!addr)return;
-  if(!peers.find(p=>p.addr===addr))peers.push({name:addr,addr});
-  selected=addr;
-  $('peerList').innerHTML=peers.map(p=>
-    `<button class="chip ${p.addr===selected?'sel':''}" data-addr="${p.addr}"><span class="dot"></span>${p.name}</button>`).join('');
-  $('peerList').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{selected=c.dataset.addr;});
-};
-
-function peerName(){const p=peers.find(p=>p.addr===selected);return p?p.name:'';}
-async function sendFile(file){
-  if(!selected){alert('اختار جهاز الأول — شغل البرنامج على الجهاز التاني');return;}
-  flying=0.0001;flyDir=1;
-  const url=`/api/send?addr=${encodeURIComponent(selected)}&peer=${encodeURIComponent(peerName())}&name=${encodeURIComponent(file.name)}`;
-  const r=await fetch(api(url),{method:'POST',body:file});
-  if(!r.ok) alert('الطيارة ما وصلتش: '+(await r.text()));
+async function loadFiles() {
+  try {
+    const files = await invoke('list_files');
+    $('filesList').innerHTML = files.length ? files.map(f => `
+      <div class="file"><span class="ic">${fileIcon}</span>
+        <span><b>${f.name}</b><span>${humanSize(f.size)}</span></span>
+      </div>`).join('')
+      : '<div class="empty">لسه مفيش ملفات وصلت</div>';
+  } catch (e) {}
 }
-const drop=$('drop'),fileInput=$('file');
-drop.onclick=()=>fileInput.click();
-fileInput.onchange=()=>{if(fileInput.files[0])sendFile(fileInput.files[0]);fileInput.value='';};
-['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over');}));
-['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over');}));
-drop.addEventListener('drop',ev=>{const f=ev.dataTransfer.files[0];if(f)sendFile(f);});
-document.addEventListener('paste',ev=>{
-  const f=[...(ev.clipboardData||{}).files||[]][0];
-  if(f)sendFile(f);
-});
-$('sendText').onclick=async()=>{
-  const text=$('text').value.trim();if(!text)return;
-  if(!selected){alert('اختار جهاز الأول');return;}
-  flying=0.0001;flyDir=1;
-  const r=await fetch(api(`/api/text?addr=${encodeURIComponent(selected)}&peer=${encodeURIComponent(peerName())}`,
-    {method:'POST',body:text}));
-  if(r.ok)$('text').value='';else alert('ما وصلتش: '+(await r.text()));
-};
-
-async function poll(){
-  try{
-    const s=await (await fetch(api('/api/state'))).json();
-    $('status').textContent=s.status;
-    progress=s.progress;
-    $('progress').style.width=(progress<0?0:progress*100)+'%';
-    if(progress>=0&&progress<1&&flying===0){flying=0.0001;flyDir=1;}
-    const evs=s.events;
-    if(evs.length){
-      $('log').innerHTML=evs.slice().reverse().map(e=>
-        `<div>${e.kind==='received'?'وصل':'اتبعث'} <b>${e.name}</b> ${e.kind==='received'?'من':'إلى'} ${e.peer}</div>`).join('');
-      const newest=evs[evs.length-1];
-      if(newest.id>lastEvent){
-        if(lastEvent>0&&newest.kind==='received'){flying=0.0001;flyDir=-1;}
-        lastEvent=newest.id;
-      }
+async function poll() {
+  try {
+    const s = await invoke('get_state');
+    $('status').textContent = s.status;
+    const card = $('progressCard');
+    if (s.progress >= 0 && s.progress < 1) {
+      card.classList.add('show');
+      $('progressLabel').textContent = s.status;
+      $('progressPct').textContent = Math.round(s.progress * 100) + '%';
+      $('progressBar').style.width = (s.progress * 100) + '%';
+    } else {
+      card.classList.remove('show');
     }
-  }catch(e){}
-  setTimeout(poll,600);
+    const received = s.events.filter(e => e.kind === 'received').slice().reverse();
+    $('receivedList').innerHTML = received.length ? received.map(e => `
+      <div class="file"><span class="ic">${fileIcon}</span>
+        <span><b>${e.name}</b><span>من ${e.peer} · ${humanSize(e.size)}</span></span>
+        <span class="dir in">وصل</span>
+      </div>`).join('')
+      : '<div class="empty">لسه مفيش حاجة وصلت</div>';
+    const log = s.events.slice().reverse();
+    $('logList').innerHTML = log.length ? log.map(e => `
+      <div class="file"><span class="ic">${fileIcon}</span>
+        <span><b>${e.name}</b><span>${e.kind === 'received' ? 'من' : 'إلى'} ${e.peer} · ${humanSize(e.size)}</span></span>
+        <span class="dir ${e.kind === 'received' ? 'in' : 'out'}">${e.kind === 'received' ? 'وصل' : 'اتبعث'}</span>
+      </div>`).join('')
+      : '<div class="empty">لسه مفيش رحلات</div>';
+  } catch (e) {}
+  setTimeout(poll, 700);
 }
-
-/* ---- scene ---- */
-const cv=$('scene'),ctx=cv.getContext('2d');
-function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
-function circle(x,y,r,f){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=f;ctx.fill();}
-function monitor(x,y,w,h,label,g1,g2){
-  ctx.fillStyle='#2b3550';rr(x+w/2-13,y+h,26,40,6);ctx.fill();rr(x+w/2-72,y+h+38,144,13,7);ctx.fill();
-  ctx.fillStyle='rgba(90,65,40,.2)';rr(x+8,y+11,w,h,22);ctx.fill();
-  ctx.fillStyle='#1d273d';rr(x,y,w,h,22);ctx.fill();
-  const g=ctx.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,g1);g.addColorStop(1,g2);
-  ctx.fillStyle=g;rr(x+14,y+14,w-28,h-28,15);ctx.fill();
-  ctx.save();rr(x+14,y+14,w-28,h-28,15);ctx.clip();
-  circle(x+w-84,y+78,40,'rgba(255,196,94,.9)');
-  ctx.fillStyle='rgba(255,255,255,.14)';
-  ctx.beginPath();ctx.ellipse(x+84,y+h-36,176,66,-.25,0,7);ctx.fill();
-  ctx.beginPath();ctx.ellipse(x+w-64,y+h-20,196,78,.2,0,7);ctx.fill();
-  ['#ef8438','#2f9aa6','#f4c542','#7d9b6a','#ff7ac3','#fffaf0'].forEach((c,i)=>{
-    const ix=x+40+(i%2)*54,iy=y+42+Math.floor(i/2)*62;
-    ctx.fillStyle=c;rr(ix,iy,36,36,11);ctx.fill();
-    ctx.fillStyle='rgba(255,255,255,.75)';rr(ix+4,iy+42,28,6,3);ctx.fill();});
-  ctx.fillStyle='rgba(255,250,240,.92)';rr(x+196,y+44,226,150,16);ctx.fill();
-  ctx.strokeStyle='#2f9aa6';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.beginPath();ctx.moveTo(x+220,y+164);ctx.lineTo(x+262,y+132);ctx.lineTo(x+298,y+146);
-  ctx.lineTo(x+344,y+104);ctx.lineTo(x+394,y+118);ctx.stroke();
-  ctx.fillStyle='rgba(20,28,48,.55)';ctx.fillRect(x+14,y+h-52,w-28,38);
-  circle(x+w/2,y+h-33,11,'#ef8438');
-  ctx.restore();
-  ctx.fillStyle='#fffaf0';rr(x+w/2-86,y+h+60,172,38,19);ctx.fill();
-  ctx.strokeStyle='#e7d5b8';ctx.lineWidth=1.5;rr(x+w/2-86,y+h+60,172,38,19);ctx.stroke();
-  circle(x+w/2+62,y+h+79,6,'#57b06a');
-  ctx.fillStyle='#22304a';ctx.font='bold 19px Tahoma';ctx.textAlign='center';
-  ctx.fillText(label,x+w/2-8,y+h+86);
-}
-function plane(x,y,ang,scale){
-  ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.scale(scale,scale);
-  ctx.fillStyle='rgba(90,65,40,.18)';
-  ctx.beginPath();ctx.ellipse(6,44,58,13,0,0,7);ctx.fill();
-  ctx.beginPath();ctx.moveTo(72,0);ctx.lineTo(-58,-38);ctx.lineTo(-30,0);ctx.closePath();
-  ctx.fillStyle='#fffaf0';ctx.fill();
-  ctx.beginPath();ctx.moveTo(72,0);ctx.lineTo(-30,0);ctx.lineTo(-58,40);ctx.closePath();
-  ctx.fillStyle='#f0dfc2';ctx.fill();
-  ctx.beginPath();ctx.moveTo(72,0);ctx.lineTo(-30,0);ctx.lineTo(-44,18);ctx.closePath();
-  ctx.fillStyle='#e2cda6';ctx.fill();
-  ctx.strokeStyle='rgba(150,110,65,.45)';ctx.lineWidth=2;ctx.lineJoin='round';
-  ctx.beginPath();ctx.moveTo(72,0);ctx.lineTo(-58,-38);ctx.lineTo(-30,0);ctx.lineTo(-58,40);ctx.closePath();ctx.stroke();
-  ctx.strokeStyle='#ef8438';ctx.lineWidth=5;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(38,-8);ctx.lineTo(-24,-24);ctx.stroke();
-  circle(-18,-13,8,'#ef8438');circle(-18,-13,3.4,'#fffaf0');
-  ctx.restore();
-}
-function cubic(p0,p1,p2,p3,t){const u=1-t;return[
-  u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],
-  u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]];}
-let last=performance.now(),elapsed=0;
-function frame(now){
-  const dt=Math.min(.05,(now-last)/1000);last=now;elapsed+=dt;
-  const W=1280,H=640;
-  ctx.clearRect(0,0,W,H);
-  const wall=ctx.createLinearGradient(0,0,0,H);
-  wall.addColorStop(0,'#f8eed9');wall.addColorStop(1,'#f0dcba');
-  ctx.fillStyle=wall;ctx.fillRect(0,0,W,H);
-  ctx.strokeStyle='rgba(150,110,65,.4)';ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(30,66);ctx.quadraticCurveTo(640,124,1250,66);ctx.stroke();
-  for(let i=1;i<18;i++){const u=i/18;
-    const x=(1-u)*(1-u)*30+2*(1-u)*u*640+u*u*1250;
-    const y=(1-u)*(1-u)*66+2*(1-u)*u*124+u*u*66;
-    const c=['#ffc45e','#ff9d76','#7ee2e8','#fff3c9'][i%4];
-    ctx.globalAlpha=.3+.2*Math.sin(elapsed*3+i);circle(x,y+8,11,c);ctx.globalAlpha=1;circle(x,y+8,4,c);}
-  ctx.fillStyle='#d9b98a';ctx.fillRect(0,548,W,92);
-  ctx.fillStyle='#c9a76f';ctx.fillRect(0,548,W,9);
-  const peerLabel=peers.find(p=>p.addr===selected);
-  monitor(70,110,460,310,'جهازك','#2f9aa6','#1d5f78');
-  monitor(750,110,460,310,peerLabel?peerLabel.name:'الجهاز التاني','#dd7140','#7a3b5e');
-  if(flying>0){
-    flying+=dt/2.6;
-    const t=Math.min(1,flying);
-    const tt=flyDir>0?t:1-t;
-    const p=cubic([330,300],[520,110],[760,110],[950,310],tt);
-    const p2=cubic([330,300],[520,110],[760,110],[950,310],Math.min(1,tt+.02));
-    for(let i=0;i<=30;i++){const q=cubic([330,300],[520,110],[760,110],[950,310],tt*i/30);
-      ctx.globalAlpha=.12+(i/30)*.5;circle(q[0],q[1]+36,2+(i/30)*3.4,'#dd7140');}
-    ctx.globalAlpha=1;
-    plane(p[0],p[1]+Math.sin(elapsed*5)*4,Math.atan2(p2[1]-p[1],p2[0]-p[0]),1.14);
-    if(flying>=1)flying=0;
-  }else{
-    plane(455,225+Math.sin(elapsed*2.2)*5,-.18+Math.sin(elapsed*2.2)*.05,.82);
-  }
-  requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
-const upDrop=$('uploadDrop'),upFile=$('uploadFile');
-upDrop.onclick=()=>upFile.click();
-upFile.onchange=async()=>{
-  for(const f of upFile.files){
-    flying=0.0001;flyDir=-1;
-    const r=await fetch(api(`/api/upload?name=${encodeURIComponent(f.name)}&from=${encodeURIComponent('الموبايل')}`),
-      {method:'POST',body:f});
-    if(!r.ok)alert('ما وصلش '+f.name+': '+(await r.text()));
-  }
-  upFile.value='';loadFiles();
-};
-['dragover','dragenter'].forEach(e=>upDrop.addEventListener(e,ev=>{ev.preventDefault();upDrop.classList.add('over');}));
-['dragleave','drop'].forEach(e=>upDrop.addEventListener(e,ev=>{ev.preventDefault();upDrop.classList.remove('over');}));
-upDrop.addEventListener('drop',async ev=>{
-  for(const f of ev.dataTransfer.files){
-    const r=await fetch(api(`/api/upload?name=${encodeURIComponent(f.name)}&from=${encodeURIComponent('الموبايل')}`),
-      {method:'POST',body:f});
-    if(!r.ok)alert('ما وصلش '+f.name);
-  }
-  loadFiles();
-});
-$('sendUploadText').onclick=async()=>{
-  const text=$('uploadText').value.trim();if(!text)return;
-  const r=await fetch(api(`/api/upload-text?from=${encodeURIComponent('الموبايل')}`),{method:'POST',body:text});
-  if(r.ok){$('uploadText').value='';loadFiles();}else alert('ما وصلتش: '+(await r.text()));
-};
-async function loadFiles(){
-  try{
-    const files=await (await fetch(api('/api/files'))).json();
-    $('files').innerHTML=files.length?files.map(f=>
-      `<div><a href="${api('/api/download?name='+encodeURIComponent(f.name))}" style="color:var(--terra);font-weight:700;text-decoration:none">${f.name}</a> <span class="empty">(${(f.size/1024).toFixed(0)} KB)</span></div>`).join('')
-      :'<div class="empty">لسه مفيش ملفات وصلت</div>';
-  }catch(e){$('files').innerHTML='<div class="empty">دخل الرقم السري الأول</div>';}
-}
-loadPeers();poll();loadFiles();
-setInterval(loadFiles,10000);
-setInterval(loadPeers,15000);
+loadPeers();
+poll();
+setInterval(loadPeers, 15000);
 </script>
 </body>
 </html>
