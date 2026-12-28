@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طيّارة ورق</title>
+<style>
+  :root{--cream:#f7ecd8;--paper:#fffaf0;--ink:#22304a;--orange:#ef8438;--terra:#dd7140;--teal:#2f9aa6;--line:#e7d5b8;--muted:#7a6a55}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--cream);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;padding:18px}
+  .wrap{max-width:1080px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+  h1{font-size:30px;margin:0}
+  h1 small{display:block;font-size:14px;font-weight:500;color:var(--muted);margin-top:3px}
+  .status{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700}
+  .stage{background:var(--paper);border:1px solid var(--line);border-radius:26px;padding:10px;box-shadow:0 18px 44px rgba(120,85,40,.14)}
+  canvas{display:block;width:100%;aspect-ratio:16/8;border-radius:18px;background:#f3e5cb}
+  .bar{height:10px;background:#eadfc8;border-radius:999px;margin-top:14px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--orange);border-radius:999px;transition:width .15s linear}
+  .peers{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px;align-items:center}
+  .peers b{font-size:14px}
+  .chip{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+  .chip.sel{background:var(--teal);border-color:var(--teal);color:#fff}
+  .chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#57b06a;margin-inline-end:7px}
+  .drop{margin-top:14px;border:2.5px dashed #d9bd8f;border-radius:22px;background:#fff6e3;padding:30px 18px;text-align:center;cursor:pointer;transition:.15s}
+  .drop.over{border-color:var(--orange);background:#ffedd6;transform:scale(1.01)}
+  .drop .big{font-size:20px;font-weight:800}
+  .drop .small{color:var(--muted);font-size:13px;margin-top:5px}
+  .row{display:flex;gap:9px;margin-top:14px;flex-wrap:wrap}
+  .row input{flex:1;min-width:220px;border:1.5px solid var(--line);border-radius:999px;padding:12px 18px;font:inherit;background:var(--paper)}
+  button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:11px 20px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+  button.primary{background:var(--orange);border-color:var(--orange);color:#fff}
+  button:disabled{opacity:.45;cursor:default}
+  .log{margin-top:16px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px 18px}
+  .log h2{font-size:15px;margin:0 0 8px}
+  .log div{font-size:14px;padding:5px 0;border-top:1px solid #f0e2c8;color:#4a3f30}
+  .log div:first-of-type{border-top:none}
+  .empty{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>طيّارة ورق<small>ارمِ الملف… وهو يوصل لجهاز على نفس الشبكة</small></h1>
+    <div class="status" id="status">جاهز للإقلاع</div>
+  </header>
+  <div class="stage"><canvas id="scene" width="1280" height="640"></canvas></div>
+  <div class="bar"><i id="progress"></i></div>
+
+  <div class="peers"><b>ابعت لمين؟</b><span id="peerList"><span class="empty">بدور على أجهزة…</span></span>
+    <button id="refresh">دور تاني</button>
+    <input id="manual" placeholder="أو اكتب عنوان الجهاز يدوي: 192.168.1.5:47821" style="flex:1;min-width:240px;border:1.5px solid var(--line);border-radius:999px;padding:10px 16px;font:inherit;background:var(--paper)">
+    <button id="addManual">ضيفه</button></div>
+
+  <div class="drop" id="drop">
+    <div class="big">اسحب ملف وارميه هنا</div>
+    <div class="small">أو دوس عشان تختار ملف من جهازك — هيتحول لطيارة ورق ويطير</div>
+    <input type="file" id="file" hidden>
+  </div>
+
+  <div class="row">
+    <input id="text" placeholder="أو اكتب رسالة أو لينك وابعتها على الطيارة">
+    <button id="sendText" class="primary">ابعت الرسالة</button>
+  </div>
+
+  <div class="row" id="pinRow" style="display:none">
+    <input id="pin" inputmode="numeric" placeholder="الرقم السري اللي ظاهر على شاشة الكمبيوتر">
+    <button id="savePin" class="primary">دخول</button>
+  </div>
+
+  <div class="drop" id="uploadDrop">
+    <div class="big">ابعت للجهاز ده</div>
+    <div class="small">من موبايلك: دوس واختار صور أو ملفات، هتطير للكمبيوتر على طول</div>
+    <input type="file" id="uploadFile" multiple hidden>
+  </div>
+  <div class="row">
+    <input id="uploadText" placeholder="أو ابعت رسالة أو لينك للجهاز ده">
+    <button id="sendUploadText" class="primary">ابعت</button>
+  </div>
+
+  <div class="log"><h2>ملفات على الجهاز ده — دوس عشان تنزلها</h2><div id="files"><div class="empty">بدور…</div></div></div>
+
+  <div class="log"><h2>آخر الرحلات</h2><div id="log"><div class="empty">لسه مفيش رحلات</div></div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const isLocal=['127.0.0.1','localhost'].includes(location.hostname);
+let pin=localStorage.getItem('tayara-pin')||'';
+function api(url){return url+(url.includes('?')?'&':'?')+'pin='+encodeURIComponent(pin);}
+if(!isLocal){$('pinRow').style.display='flex';$('pin').value=pin;}
+$('savePin').onclick=()=>{pin=$('pin').value.trim();localStorage.setItem('tayara-pin',pin);loadPeers();loadFiles();poll();};
+let peers=[],selected=null,lastEvent=0,flying=0,flyDir=1,progress=-1;
+
+async function loadPeers(){
+  try{
+    peers=await (await fetch(api('/api/peers'))).json();
+    const box=$('peerList');
+    if(!peers.length){box.innerHTML='<span class="empty">مش لاقي أجهزة — شغل طيّارة ورق على الجهاز التاني وخليكم على نفس الواي فاي</span>';selected=null;return;}
+    if(!selected||!peers.find(p=>p.addr===selected)) selected=peers[0].addr;
+    box.innerHTML=peers.map(p=>
+      `<button class="chip ${p.addr===selected?'sel':''}" data-addr="${p.addr}"><span class="dot"></span>${p.name}</button>`).join('');
+    box.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{selected=c.dataset.addr;loadPeers();});
+  }catch(e){$('peerList').innerHTML='<span class="empty">حصلت مشكلة في البحث</span>';}
+}
+$('refresh').onclick=loadPeers;
+$('addManual').onclick=()=>{
+  const addr=$('manual').value.trim();if(!addr)return;
+  if(!peers.find(p=>p.addr===addr))peers.push({name:addr,addr});
+  selected=addr;
+  $('peerList').innerHTML=peers.map(p=>
+    `<button class="chip ${p.addr===selected?'sel':''}" data-addr="${p.addr}"><span class="dot"></span>${p.name}</button>`).join('');
+  $('peerList').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{selected=c.dataset.addr;});
+};
+
+function peerName(){const p=peers.find(p=>p.addr===selected);return p?p.name:'';}
+async function sendFile(file){
+  if(!selected){alert('اختار جهاز الأول — شغل البرنامج على الجهاز التاني');return;}
+  flying=0.0001;flyDir=1;
+  const url=`/api/send?addr=${encodeURIComponent(selected)}&peer=${encodeURIComponent(peerName())}&name=${encodeURIComponent(file.name)}`;
+  const r=await fetch(api(url),{method:'POST',body:file});
+  if(!r.ok) alert('الطيارة ما وصلتش: '+(await r.text()));
+}
+const drop=$('drop'),fileInput=$('file');
+drop.onclick=()=>fileInput.click();
+fileInput.onchange=()=>{if(fileInput.files[0])sendFile(fileInput.files[0]);fileInput.value='';};
+['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',ev=>{const f=ev.dataTransfer.files[0];if(f)sendFile(f);});
+document.addEventListener('paste',ev=>{
+  const f=[...(ev.clipboardData||{}).files||[]][0];
+  if(f)sendFile(f);
+});
+$('sendText').onclick=async()=>{
+  const text=$('text').value.trim();if(!text)return;
+  if(!selected){alert('اختار جهاز الأول');return;}
+  flying=0.0001;flyDir=1;
+  const r=await fetch(api(`/api/text?addr=${encodeURIComponent(selected)}&peer=${encodeURIComponent(peerName())}`,
+    {method:'POST',body:text}));
+  if(r.ok)$('text').value='';else alert('ما وصلتش: '+(await r.text()));
+};
+
+async function poll(){
+  try{
+    const s=await (await fetch(api('/api/state'))).json();
+    $('status').textContent=s.status;
+    progress=s.progress;
+    $('progress').style.width=(progress<0?0:progress*100)+'%';
+    if(progress>=0&&progress<1&&flying===0){flying=0.0001;flyDir=1;}
+    const evs=s.events;
+    if(evs.length){
+      $('log').innerHTML=evs.slice().reverse().map(e=>
+        `<div>${e.kind==='received'?'وصل':'اتبعث'} <b>${e.name}</b> ${e.kind==='received'?'من':'إلى'} ${e.peer}</div>`).join('');
+      const newest=evs[evs.length-1];
+      if(newest.id>lastEvent){
+        if(lastEvent>0&&newest.kind==='received'){flying=0.0001;flyDir=-1;}
+        lastEvent=newest.id;
+      }
+    }
+  }catch(e){}
+  setTimeout(poll,600);
+}
+
+/* ---- scene ---- */
+const cv=$('scene'),ctx=cv.getContext('2d');
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function circle(x,y,r,f){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=f;ctx.fill();}
+function monitor(x,y,w,h,label,g1,g2){
+  ctx.fillStyle='#2b3550';rr(x+w/2-13,y+h,26,40,6);ctx.fill();rr(x+w/2-72,y+h+38,144,13,7);ctx.fill();
+  ctx.fillStyle='rgba(90,65,40,.2)';rr(x+8,y+11,w,h,22);ctx.fill();
+  ctx.fillStyle='#1d273d';rr(x,y,w,h,22);ctx.fill();
+  const g=ctx.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,g1);g.addColorStop(1,g2);
+  ctx.fillStyle=g;rr(x+14,y+14,w-28,h-28,15);ctx.fill();
+  ctx.save();rr(x+14,y+14,w-28,h-28,15);ctx.clip();
+  circle(x+w-84,y+78,40,'rgba(255,196,94,.9)');
+  ctx.fillStyle='rgba(255,255,255,.14)';
+  ctx.beginPath();ctx.ellipse(x+84,y+h-36,176,66,-.25,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(x+w-64,y+h-20,196,78,.2,0,7);ctx.fill();
+  ['#ef8438','#2f9aa6','#f4c542','#7d9b6a','#ff7ac3','#fffaf0'].forEach((c,i)=>{
+    const ix=x+40+(i%2)*54,iy=y+42+Math.floor(i/2)*62;
+    ctx.fillStyle=c;rr(ix,iy,36,36,11);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.75)';rr(ix+4,iy+42,28,6,3);ctx.fill();});
+  ctx.fillStyle='rgba(255,250,240,.92)';rr(x+196,y+44,226,150,16);ctx.fill();
+  ctx.strokeStyle='#2f9aa6';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(x+220,y+164);ctx.lineTo(x+262,y+132);ctx.lineTo(x+298,y+146);
+  ctx.lineTo(x+344,y+104);ctx.lineTo(x+394,y+118);ctx.stroke();
+  ctx.fillStyle='rgba(20,28,48,.55)';ctx.fillRect(x+14,y+h-52,w-28,38);
+  circle(x+w/2,y+h-33,11,'#ef8438');
+  ctx.restore();
+  ctx.fillStyle='#fffaf0';rr(x+w/2-86,y+h+60,172,38,19);ctx.fill();
+  ctx.strokeStyle='#e7d5b8';ctx.lineWidth=1.5;rr(x+w/2-86,y+h+60,172,38,19);ctx.stroke();
+  circle(x+w/2+62,y+h+79,6,'#57b06a');
+  ctx.fillStyle='#22304a';ctx.font='bold 19px Tahoma';ctx.textAlign='center';
+  ctx.fillText(label,x+w/2-8,y+h+86);
+}
+function plane(x,y,ang,scale){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.scale(scale,scale);
+  ctx.fillStyle='rgba(90,65,40,.18)';
+  ctx.beginPath();ctx.ellipse(6,44,58,13,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.moveTo(72,0);ctx.lineTo(-58,-38);ctx.lineTo(-30,0);ctx.closePath();
+  ctx.fillStyle='#fffaf0';ctx.fill();
+  ctx.beginPath();ctx.moveTo(72,0);ctx.lineTo(-30,0);ctx.lineTo(-58,40);ctx.closePath();
+  ctx.fillStyle='#f0dfc2';ctx.fill();
+  ctx.beginPath();ctx.moveTo(72,0);ctx.lineTo(-30,0);ctx.lineTo(-44,18);ctx.closePath();
+  ctx.fillStyle='#e2cda6';ctx.fill();
+  ctx.strokeStyle='rgba(150,110,65,.45)';ctx.lineWidth=2;ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(72,0);ctx.lineTo(-58,-38);ctx.lineTo(-30,0);ctx.lineTo(-58,40);ctx.closePath();ctx.stroke();
+  ctx.strokeStyle='#ef8438';ctx.lineWidth=5;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(38,-8);ctx.lineTo(-24,-24);ctx.stroke();
+  circle(-18,-13,8,'#ef8438');circle(-18,-13,3.4,'#fffaf0');
+  ctx.restore();
+}
+function cubic(p0,p1,p2,p3,t){const u=1-t;return[
+  u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],
+  u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]];}
+let last=performance.now(),elapsed=0;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;elapsed+=dt;
+  const W=1280,H=640;
+  ctx.clearRect(0,0,W,H);
+  const wall=ctx.createLinearGradient(0,0,0,H);
+  wall.addColorStop(0,'#f8eed9');wall.addColorStop(1,'#f0dcba');
+  ctx.fillStyle=wall;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(150,110,65,.4)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(30,66);ctx.quadraticCurveTo(640,124,1250,66);ctx.stroke();
+  for(let i=1;i<18;i++){const u=i/18;
+    const x=(1-u)*(1-u)*30+2*(1-u)*u*640+u*u*1250;
+    const y=(1-u)*(1-u)*66+2*(1-u)*u*124+u*u*66;
+    const c=['#ffc45e','#ff9d76','#7ee2e8','#fff3c9'][i%4];
+    ctx.globalAlpha=.3+.2*Math.sin(elapsed*3+i);circle(x,y+8,11,c);ctx.globalAlpha=1;circle(x,y+8,4,c);}
+  ctx.fillStyle='#d9b98a';ctx.fillRect(0,548,W,92);
+  ctx.fillStyle='#c9a76f';ctx.fillRect(0,548,W,9);
+  const peerLabel=peers.find(p=>p.addr===selected);
+  monitor(70,110,460,310,'جهازك','#2f9aa6','#1d5f78');
+  monitor(750,110,460,310,peerLabel?peerLabel.name:'الجهاز التاني','#dd7140','#7a3b5e');
+  if(flying>0){
+    flying+=dt/2.6;
+    const t=Math.min(1,flying);
+    const tt=flyDir>0?t:1-t;
+    const p=cubic([330,300],[520,110],[760,110],[950,310],tt);
+    const p2=cubic([330,300],[520,110],[760,110],[950,310],Math.min(1,tt+.02));
+    for(let i=0;i<=30;i++){const q=cubic([330,300],[520,110],[760,110],[950,310],tt*i/30);
+      ctx.globalAlpha=.12+(i/30)*.5;circle(q[0],q[1]+36,2+(i/30)*3.4,'#dd7140');}
+    ctx.globalAlpha=1;
+    plane(p[0],p[1]+Math.sin(elapsed*5)*4,Math.atan2(p2[1]-p[1],p2[0]-p[0]),1.14);
+    if(flying>=1)flying=0;
+  }else{
+    plane(455,225+Math.sin(elapsed*2.2)*5,-.18+Math.sin(elapsed*2.2)*.05,.82);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+const upDrop=$('uploadDrop'),upFile=$('uploadFile');
+upDrop.onclick=()=>upFile.click();
+upFile.onchange=async()=>{
+  for(const f of upFile.files){
+    flying=0.0001;flyDir=-1;
+    const r=await fetch(api(`/api/upload?name=${encodeURIComponent(f.name)}&from=${encodeURIComponent('الموبايل')}`),
+      {method:'POST',body:f});
+    if(!r.ok)alert('ما وصلش '+f.name+': '+(await r.text()));
+  }
+  upFile.value='';loadFiles();
+};
+['dragover','dragenter'].forEach(e=>upDrop.addEventListener(e,ev=>{ev.preventDefault();upDrop.classList.add('over');}));
+['dragleave','drop'].forEach(e=>upDrop.addEventListener(e,ev=>{ev.preventDefault();upDrop.classList.remove('over');}));
+upDrop.addEventListener('drop',async ev=>{
+  for(const f of ev.dataTransfer.files){
+    const r=await fetch(api(`/api/upload?name=${encodeURIComponent(f.name)}&from=${encodeURIComponent('الموبايل')}`),
+      {method:'POST',body:f});
+    if(!r.ok)alert('ما وصلش '+f.name);
+  }
+  loadFiles();
+});
+$('sendUploadText').onclick=async()=>{
+  const text=$('uploadText').value.trim();if(!text)return;
+  const r=await fetch(api(`/api/upload-text?from=${encodeURIComponent('الموبايل')}`),{method:'POST',body:text});
+  if(r.ok){$('uploadText').value='';loadFiles();}else alert('ما وصلتش: '+(await r.text()));
+};
+async function loadFiles(){
+  try{
+    const files=await (await fetch(api('/api/files'))).json();
+    $('files').innerHTML=files.length?files.map(f=>
+      `<div><a href="${api('/api/download?name='+encodeURIComponent(f.name))}" style="color:var(--terra);font-weight:700;text-decoration:none">${f.name}</a> <span class="empty">(${(f.size/1024).toFixed(0)} KB)</span></div>`).join('')
+      :'<div class="empty">لسه مفيش ملفات وصلت</div>';
+  }catch(e){$('files').innerHTML='<div class="empty">دخل الرقم السري الأول</div>';}
+}
+loadPeers();poll();loadFiles();
+setInterval(loadFiles,10000);
+setInterval(loadPeers,15000);
+</script>
+</body>
+</html>
