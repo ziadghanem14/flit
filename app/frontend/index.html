@@ -88,6 +88,20 @@
   @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-14px) rotate(3deg)}}
   .receive h2{font-size:28px;margin:20px 0 8px}
   .receive p{color:var(--muted);line-height:1.8;margin:0}
+  .incoming{position:fixed;inset:0;z-index:60;display:none;place-items:center;
+    background:rgba(34,48,74,.45);padding:20px}
+  .incoming.show{display:grid}
+  .incoming .card{background:var(--card);border:1px solid var(--line);border-radius:32px;
+    box-shadow:0 34px 70px rgba(34,48,74,.4);padding:30px 28px;text-align:center;
+    width:min(440px,100%)}
+  .incoming h3{font-size:24px;margin:16px 0 8px}
+  .incoming p{color:var(--muted);margin:0;line-height:1.8;word-break:break-all}
+  .incoming .btns{display:flex;gap:12px;margin-top:24px}
+  .incoming .btns button{flex:1;border:none;border-radius:999px;font:inherit;
+    font-size:17px;font-weight:800;padding:16px;cursor:pointer}
+  .incoming .accept{background:var(--orange);color:#fff;
+    box-shadow:0 14px 28px rgba(239,132,56,.35)}
+  .incoming .decline{background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
   .progress-card{position:fixed;inset-inline:18px;bottom:104px;max-width:524px;margin:0 auto;
     background:var(--ink);color:#fff;border-radius:26px;padding:18px 20px;
     box-shadow:0 22px 44px rgba(34,48,74,.4);display:none;z-index:30}
@@ -292,6 +306,21 @@
   </div>
 </div>
 
+<div class="incoming" id="incoming">
+  <div class="card">
+    <svg width="72" height="72" viewBox="0 0 24 24" fill="none">
+      <path d="M22 2 11 13" stroke="#dd7140" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M22 2 15 22l-4-9-9-4Z" fill="#ef8438"/>
+    </svg>
+    <h3 id="incomingTitle">طيارة جاية</h3>
+    <p id="incomingBody"></p>
+    <div class="btns">
+      <button class="accept" id="incomingAccept">استلم</button>
+      <button class="decline" id="incomingDecline">لا، رجّعها</button>
+    </div>
+  </div>
+</div>
+
 <div class="progress-card" id="progressCard">
   <div class="top"><span id="progressLabel">الطيارة طايرة…</span><span id="progressPct">0%</span></div>
   <div class="bar"><i id="progressBar"></i></div>
@@ -410,9 +439,37 @@ async function loadFiles() {
       : '<div class="empty">لسه مفيش ملفات وصلت</div>';
   } catch (e) {}
 }
+const esc = t => String(t).replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let pendingId = null;
+async function respondIncoming(accept) {
+  if (pendingId === null) return;
+  const id = pendingId;
+  pendingId = null;
+  $('incoming').classList.remove('show');
+  try { await invoke('respond_incoming', { id, accept }); } catch (e) {}
+}
+$('incomingAccept').onclick = () => respondIncoming(true);
+$('incomingDecline').onclick = () => respondIncoming(false);
+function showIncoming(p) {
+  if (!p) {
+    pendingId = null;
+    $('incoming').classList.remove('show');
+    return;
+  }
+  if (p.id === pendingId) return;
+  pendingId = p.id;
+  $('incomingTitle').textContent = p.peer + ' عاوز يبعتلك ملف';
+  $('incomingBody').innerHTML =
+    '<b>' + esc(p.name) + '</b><br>' + humanSize(p.size) +
+    '<br>لو ما ردتش خلال دقيقة، الطيارة هترجع لوحدها';
+  $('incoming').classList.add('show');
+  if (window.__flitOpenPanel) window.__flitOpenPanel();
+}
 async function poll() {
   try {
     const s = await invoke('get_state');
+    showIncoming(s.pending);
     $('status').textContent = s.status;
     const card = $('progressCard');
     if (s.progress >= 0 && s.progress < 1) {
@@ -504,6 +561,7 @@ if (isDesktopApp) {
     document.body.classList.remove('panel-open', 'dragging');
     try { await win.setSize(new LogicalSize(150, 150)); } catch (e) {}
   }
+  window.__flitOpenPanel = openPanel;
   document.getElementById('floatIcon').addEventListener('click', openPanel);
   document.getElementById('panelClose').onclick = closePanel;
   if (window.__TAURI__.event) {

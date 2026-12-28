@@ -17,6 +17,10 @@ use tauri::{Manager, State};
 const TCP_PORT: u16 = 47821;
 const DISCOVERY_PORT: u16 = 47822;
 const CHUNK: usize = 64 * 1024;
+/// أكبر ملف يُقبل أصلًا، حتى لو وافق المستلم — حماية من ملء القرص.
+const MAX_FILE_SIZE: u64 = 20 * 1024 * 1024 * 1024;
+/// مهلة موافقة المستلم قبل رفض الطيارة تلقائيًا.
+const ACCEPT_TIMEOUT: Duration = Duration::from_secs(60);
 
 #[derive(Clone, Serialize)]
 struct Peer {
@@ -35,10 +39,27 @@ struct Event {
 }
 
 #[derive(Clone, Serialize)]
+struct PendingView {
+    id: u64,
+    name: String,
+    size: u64,
+    peer: String,
+}
+
+#[derive(Clone, Serialize)]
 struct StateView {
     status: String,
     progress: f64,
     events: Vec<Event>,
+    pending: Option<PendingView>,
+}
+
+struct Pending {
+    id: u64,
+    name: String,
+    size: u64,
+    peer: String,
+    decision: Option<bool>,
 }
 
 #[derive(Clone, Serialize)]
@@ -53,6 +74,7 @@ struct Shared {
     progress: f64,
     status: String,
     selected_peer: Option<(String, SocketAddr)>,
+    pending: Option<Pending>,
 }
 
 struct AppState {
@@ -279,9 +301,66 @@ fn handle_receive(stream: TcpStream, dir: &Path, shared: &Arc<Mutex<Shared>>) ->
     } else {
         "جهاز".into()
     };
+    if size > MAX_FILE_SIZE {
+        let _ = writer.write_all(b"ERR too-large\n");
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "file too large"));
+    }
+    // لا استلام من غير موافقة صاحب الجهاز: أي جهاز على الشبكة يقدر يبعت،
+    // فالقرار لازم يبقى للمستلم، ولو ما ردش في المهلة الطيارة بترجع.
+    let pending_id = {
+        let mut s = shared.lock().unwrap();
+        if s.pending.is_some() {
+            drop(s);
+            let _ = writer.write_all(b"ERR busy\n");
+            return Err(io::Error::new(io::ErrorKind::WouldBlock, "busy"));
+        }
+        s.next_id += 1;
+        let id = s.next_id;
+        s.pending = Some(Pending {
+            id,
+            name: filename.clone(),
+            size,
+            peer: sender.clone(),
+            decision: None,
+        });
+        s.status = format!("{sender} عاوز يبعت {filename} — توافق؟");
+        id
+    };
+    let deadline = Instant::now() + ACCEPT_TIMEOUT;
+    let accepted = loop {
+        {
+            let s = shared.lock().unwrap();
+            match &s.pending {
+                Some(p) if p.id == pending_id => {
+                    if let Some(decision) = p.decision {
+                        break decision;
+                    }
+                }
+                _ => break false,
+            }
+        }
+        if Instant::now() >= deadline {
+            break false;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    };
+    {
+        let mut s = shared.lock().unwrap();
+        if matches!(&s.pending, Some(p) if p.id == pending_id) {
+            s.pending = None;
+        }
+    }
+    if !accepted {
+        let _ = writer.write_all(b"ERR declined\n");
+        set_progress(shared, -1.0, &format!("رفضت استلام {filename} من {sender}"));
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "receiver declined",
+        ));
+    }
     fs::create_dir_all(dir)?;
     let final_path = unique_path(dir, &filename);
-    let tmp_path = dir.join(format!(".flit-{}-{}.part", now_secs(), filename));
+    let tmp_path = dir.join(format!(".flit-{}-{}-{}.part", now_secs(), pending_id, filename));
     writer.write_all(b"READY\n")?;
     writer.flush()?;
     set_progress(shared, 0.0, &format!("طيارة جاية من {sender} شايلة {filename}"));
@@ -331,6 +410,10 @@ fn send_stream<R: Read>(
 ) -> io::Result<()> {
     let stream = TcpStream::connect_timeout(&peer, Duration::from_secs(5))?;
     stream.set_nodelay(true).ok();
+    // المستلم عنده مهلة للموافقة، فاستنى رده بدل ما نعلّق للأبد.
+    stream
+        .set_read_timeout(Some(ACCEPT_TIMEOUT + Duration::from_secs(10)))
+        .ok();
     let mut writer = stream.try_clone()?;
     let mut reader_sock = BufReader::new(stream);
     let header = format!(
@@ -344,8 +427,19 @@ fn send_stream<R: Read>(
     let mut line = String::new();
     reader_sock.read_line(&mut line)?;
     if !line.starts_with("READY") {
-        return Err(io::Error::new(io::ErrorKind::ConnectionRefused, "peer refused"));
+        let msg = if line.contains("declined") {
+            "الجهاز التاني رفض الاستلام"
+        } else if line.contains("too-large") {
+            "الملف أكبر من الحد المسموح"
+        } else if line.contains("busy") {
+            "الجهاز التاني مشغول باستلام ملف تاني"
+        } else {
+            "peer refused"
+        };
+        return Err(io::Error::new(io::ErrorKind::ConnectionRefused, msg));
     }
+    // بعد الموافقة النقل نفسه ممكن يطول حسب الحجم، فشيل مهلة القراءة.
+    reader_sock.get_ref().set_read_timeout(None).ok();
     let mut crc: u32 = 0;
     let mut sent: u64 = 0;
     let mut buf = vec![0u8; CHUNK];
@@ -387,6 +481,22 @@ fn get_state(state: State<'_, AppState>) -> StateView {
         status: s.status.clone(),
         progress: s.progress,
         events: s.events.clone(),
+        pending: s.pending.as_ref().map(|p| PendingView {
+            id: p.id,
+            name: p.name.clone(),
+            size: p.size,
+            peer: p.peer.clone(),
+        }),
+    }
+}
+
+#[tauri::command]
+fn respond_incoming(state: State<'_, AppState>, id: u64, accept: bool) {
+    let mut s = state.shared.lock().unwrap();
+    if let Some(p) = &mut s.pending {
+        if p.id == id && p.decision.is_none() {
+            p.decision = Some(accept);
+        }
     }
 }
 
@@ -544,6 +654,7 @@ pub fn run() {
         progress: -1.0,
         status: "جاهز للإقلاع".into(),
         selected_peer: None,
+        pending: None,
     }));
     let name = device_name();
     tauri::Builder::default()
@@ -572,6 +683,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_state,
+            respond_incoming,
             list_peers,
             send_bytes,
             send_file_path,
