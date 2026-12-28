@@ -21,7 +21,7 @@ jobs:
         run: cargo tauri build
       - uses: actions/upload-artifact@v4
         with:
-          name: Tayara-Waraqa-Windows
+          name: Flit-Windows
           path: app/src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
 
@@ -55,10 +55,10 @@ jobs:
       - name: Collect APK
         run: |
           apk=$(find app/src-tauri/gen/android -name '*.apk' | head -1)
-          cp "$apk" Tayara-Waraqa.apk
-          ls -lh Tayara-Waraqa.apk
+          cp "$apk" Flit.apk
+          ls -lh Flit.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Tayara-Waraqa-Android
-          path: Tayara-Waraqa.apk
+          name: Flit-Android
+          path: Flit.apk
           if-no-files-found: error
