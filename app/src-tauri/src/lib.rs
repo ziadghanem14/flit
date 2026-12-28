@@ -1,4 +1,4 @@
-//! طيّارة ورق — تطبيق أصلي للموبايل والكمبيوتر (Tauri + Rust).
+//! Flit — تطبيق أصلي للموبايل والكمبيوتر (Tauri + Rust).
 //! نفس بروتوكول النسخة الطرفية: اكتشاف UDP ونقل TCP مع CRC32،
 //! فالتطبيق يقدر يبعت ويستقبل مع أي نسخة تانية على نفس الشبكة.
 
@@ -195,8 +195,8 @@ fn discovery_responder(name: String) {
         };
         let msg = String::from_utf8_lossy(&buf[..n]).into_owned();
         let parts: Vec<&str> = msg.split_whitespace().collect();
-        if parts.len() >= 2 && parts[0] == "TAYARA1" && parts[1] == "DISCOVER" {
-            let reply = format!("TAYARA1 HERE {} {}", percent_encode(&name), TCP_PORT);
+        if parts.len() >= 2 && parts[0] == "FLIT1" && parts[1] == "DISCOVER" {
+            let reply = format!("FLIT1 HERE {} {}", percent_encode(&name), TCP_PORT);
             let _ = socket.send_to(reply.as_bytes(), from);
         }
     }
@@ -209,7 +209,7 @@ fn discover(my_name: &str, wait: Duration) -> Vec<Peer> {
     };
     let _ = socket.set_broadcast(true);
     let _ = socket.set_read_timeout(Some(Duration::from_millis(200)));
-    let msg = format!("TAYARA1 DISCOVER {} {}", percent_encode(my_name), TCP_PORT);
+    let msg = format!("FLIT1 DISCOVER {} {}", percent_encode(my_name), TCP_PORT);
     let _ = socket.send_to(msg.as_bytes(), ("255.255.255.255", DISCOVERY_PORT));
     let _ = socket.send_to(msg.as_bytes(), ("127.0.0.1", DISCOVERY_PORT));
     let start = Instant::now();
@@ -219,7 +219,7 @@ fn discover(my_name: &str, wait: Duration) -> Vec<Peer> {
         if let Ok((n, from)) = socket.recv_from(&mut buf) {
             let text = String::from_utf8_lossy(&buf[..n]).into_owned();
             let parts: Vec<&str> = text.split_whitespace().collect();
-            if parts.len() >= 4 && parts[0] == "TAYARA1" && parts[1] == "HERE" {
+            if parts.len() >= 4 && parts[0] == "FLIT1" && parts[1] == "HERE" {
                 if let Ok(port) = parts[3].parse::<u16>() {
                     let name = percent_decode(parts[2]);
                     if name == my_name && port == TCP_PORT {
@@ -267,7 +267,7 @@ fn handle_receive(stream: TcpStream, dir: &Path, shared: &Arc<Mutex<Shared>>) ->
     let mut header = String::new();
     reader.read_line(&mut header)?;
     let parts: Vec<&str> = header.split_whitespace().collect();
-    if parts.len() < 5 || parts[0] != "TAYARA1" || parts[1] != "FILE" {
+    if parts.len() < 5 || parts[0] != "FLIT1" || parts[1] != "FILE" {
         let _ = writer.write_all(b"ERR bad-header\n");
         return Err(io::Error::new(io::ErrorKind::InvalidData, "bad header"));
     }
@@ -281,7 +281,7 @@ fn handle_receive(stream: TcpStream, dir: &Path, shared: &Arc<Mutex<Shared>>) ->
     };
     fs::create_dir_all(dir)?;
     let final_path = unique_path(dir, &filename);
-    let tmp_path = dir.join(format!(".tayara-{}-{}.part", now_secs(), filename));
+    let tmp_path = dir.join(format!(".flit-{}-{}.part", now_secs(), filename));
     writer.write_all(b"READY\n")?;
     writer.flush()?;
     set_progress(shared, 0.0, &format!("طيارة جاية من {sender} شايلة {filename}"));
@@ -334,7 +334,7 @@ fn send_stream<R: Read>(
     let mut writer = stream.try_clone()?;
     let mut reader_sock = BufReader::new(stream);
     let header = format!(
-        "TAYARA1 FILE {} 00000000 {} {}\n",
+        "FLIT1 FILE {} 00000000 {} {}\n",
         size,
         percent_encode(filename),
         percent_encode(sender_name)
@@ -515,7 +515,7 @@ fn list_files(state: State<'_, AppState>) -> Vec<FileItem> {
                     continue;
                 }
                 let name = entry.file_name().to_string_lossy().into_owned();
-                if name.starts_with(".tayara-") {
+                if name.starts_with(".flit-") {
                     continue;
                 }
                 let modified = meta
@@ -551,12 +551,12 @@ pub fn run() {
             let dir = app
                 .path()
                 .download_dir()
-                .map(|d| d.join("TayaraWaraqa"))
+                .map(|d| d.join("Flit"))
                 .unwrap_or_else(|_| {
                     app.path()
                         .app_data_dir()
-                        .map(|d| d.join("TayaraWaraqa"))
-                        .unwrap_or_else(|_| PathBuf::from("TayaraWaraqa"))
+                        .map(|d| d.join("Flit"))
+                        .unwrap_or_else(|_| PathBuf::from("Flit"))
                 });
             let _ = fs::create_dir_all(&dir);
             app.manage(AppState {
@@ -581,5 +581,5 @@ pub fn run() {
             list_files
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Tayara Waraqa");
+        .expect("error while running Flit");
 }

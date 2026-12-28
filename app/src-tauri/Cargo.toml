@@ -1,12 +1,12 @@
 [package]
-name = "tayara-waraqa-app"
+name = "flit-app"
 version = "0.3.0"
-description = "طيّارة ورق — تطبيق موبايل وكمبيوتر لنقل الملفات على نفس الشبكة"
+description = "Flit — تطبيق موبايل وكمبيوتر لنقل الملفات على نفس الشبكة"
 edition = "2021"
 publish = false
 
 [lib]
-name = "tayara_waraqa_lib"
+name = "flit_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

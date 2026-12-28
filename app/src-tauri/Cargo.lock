@@ -2952,7 +2952,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "tayara-waraqa-app"
+name = "flit-app"
 version = "0.3.0"
 dependencies = [
  "serde",

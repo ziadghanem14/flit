@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>طيّارة ورق</title>
+<title>Flit</title>
 <style>
   :root{--cream:#f7ecd8;--paper:#fffaf0;--ink:#22304a;--orange:#ef8438;--terra:#dd7140;--teal:#2f9aa6;--line:#e7d5b8;--muted:#7a6a55}
   *{box-sizing:border-box}
@@ -41,7 +41,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>طيّارة ورق<small>ارمِ الملف… وهو يوصل لجهاز على نفس الشبكة</small></h1>
+    <h1>Flit<small>ارمِ الملف… وهو يوصل لجهاز على نفس الشبكة</small></h1>
     <div class="status" id="status">جاهز للإقلاع</div>
   </header>
   <div class="stage"><canvas id="scene" width="1280" height="640"></canvas></div>
@@ -54,7 +54,7 @@
 
   <div class="drop" id="drop">
     <div class="big">اسحب ملف وارميه هنا</div>
-    <div class="small">أو دوس عشان تختار ملف من جهازك — هيتحول لطيارة ورق ويطير</div>
+    <div class="small">أو دوس عشان تختار ملف من جهازك — هيتحول لFlit ويطير</div>
     <input type="file" id="file" hidden>
   </div>
 
@@ -85,17 +85,17 @@
 <script>
 const $=id=>document.getElementById(id);
 const isLocal=['127.0.0.1','localhost'].includes(location.hostname);
-let pin=localStorage.getItem('tayara-pin')||'';
+let pin=localStorage.getItem('flit-pin')||'';
 function api(url){return url+(url.includes('?')?'&':'?')+'pin='+encodeURIComponent(pin);}
 if(!isLocal){$('pinRow').style.display='flex';$('pin').value=pin;}
-$('savePin').onclick=()=>{pin=$('pin').value.trim();localStorage.setItem('tayara-pin',pin);loadPeers();loadFiles();poll();};
+$('savePin').onclick=()=>{pin=$('pin').value.trim();localStorage.setItem('flit-pin',pin);loadPeers();loadFiles();poll();};
 let peers=[],selected=null,lastEvent=0,flying=0,flyDir=1,progress=-1;
 
 async function loadPeers(){
   try{
     peers=await (await fetch(api('/api/peers'))).json();
     const box=$('peerList');
-    if(!peers.length){box.innerHTML='<span class="empty">مش لاقي أجهزة — شغل طيّارة ورق على الجهاز التاني وخليكم على نفس الواي فاي</span>';selected=null;return;}
+    if(!peers.length){box.innerHTML='<span class="empty">مش لاقي أجهزة — شغل Flit على الجهاز التاني وخليكم على نفس الواي فاي</span>';selected=null;return;}
     if(!selected||!peers.find(p=>p.addr===selected)) selected=peers[0].addr;
     box.innerHTML=peers.map(p=>
       `<button class="chip ${p.addr===selected?'sel':''}" data-addr="${p.addr}"><span class="dot"></span>${p.name}</button>`).join('');

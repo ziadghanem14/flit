@@ -1,4 +1,4 @@
-//! طيارة ورق بتطير فوق سطح المكتب نفسه (ويندوز).
+//! Flit بتطير فوق سطح المكتب نفسه (ويندوز).
 //! نافذة شفافة فوق كل النوافذ، ما بتستقبلش ضغطات، وبتختفي بعد الرحلة.
 //! مرسومة بـ Win32/GDI مباشرة من غير أي مكتبات خارجية.
 
@@ -357,7 +357,7 @@ mod win {
             width,
             height,
         });
-        let class_name = wide("TayaraWaraqaOverlay");
+        let class_name = wide("FlitOverlay");
         let instance = GetModuleHandleW(std::ptr::null());
         let wc = WndClassW {
             style: 0,
@@ -375,7 +375,7 @@ mod win {
         let hwnd = CreateWindowExW(
             WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
             class_name.as_ptr(),
-            wide("طيّارة ورق").as_ptr(),
+            wide("Flit").as_ptr(),
             WS_POPUP,
             0,
             0,

@@ -1,4 +1,4 @@
-//! طيّارة ورق (Tayara Waraqa)
+//! Flit (Flit)
 //! نقل ملفات ونصوص بين أجهزة نفس الشبكة المحلية، من غير أي مكتبات خارجية.
 //!
 //! - اكتشاف الأجهزة: UDP broadcast
@@ -221,10 +221,10 @@ fn human_size(n: u64) -> String {
 
 fn default_dir() -> PathBuf {
     if let Some(home) = env::var_os("USERPROFILE").or_else(|| env::var_os("HOME")) {
-        let downloads = PathBuf::from(&home).join("Downloads").join("TayaraWaraqa");
+        let downloads = PathBuf::from(&home).join("Downloads").join("Flit");
         return downloads;
     }
-    PathBuf::from("TayaraWaraqa")
+    PathBuf::from("Flit")
 }
 
 fn generate_pin() -> String {
@@ -257,9 +257,9 @@ fn discovery_responder(cfg: Config) -> io::Result<()> {
         let (n, from) = socket.recv_from(&mut buf)?;
         let msg = String::from_utf8_lossy(&buf[..n]).into_owned();
         let parts: Vec<&str> = msg.split_whitespace().collect();
-        if parts.len() >= 2 && parts[0] == "TAYARA1" && parts[1] == "DISCOVER" {
+        if parts.len() >= 2 && parts[0] == "FLIT1" && parts[1] == "DISCOVER" {
             let reply = format!(
-                "TAYARA1 HERE {} {}",
+                "FLIT1 HERE {} {}",
                 percent_encode(&cfg.name),
                 cfg.tcp_port
             );
@@ -277,7 +277,7 @@ fn discover(cfg: &Config, wait: Duration) -> Vec<Peer> {
     let _ = socket.set_broadcast(true);
     let _ = socket.set_read_timeout(Some(Duration::from_millis(200)));
     let msg = format!(
-        "TAYARA1 DISCOVER {} {}",
+        "FLIT1 DISCOVER {} {}",
         percent_encode(&cfg.name),
         cfg.tcp_port
     );
@@ -296,7 +296,7 @@ fn discover(cfg: &Config, wait: Duration) -> Vec<Peer> {
             Ok((n, from)) => {
                 let text = String::from_utf8_lossy(&buf[..n]).into_owned();
                 let parts: Vec<&str> = text.split_whitespace().collect();
-                if parts.len() >= 4 && parts[0] == "TAYARA1" && parts[1] == "HERE" {
+                if parts.len() >= 4 && parts[0] == "FLIT1" && parts[1] == "HERE" {
                     if let Ok(port) = parts[3].parse::<u16>() {
                         let addr = SocketAddr::new(from.ip(), port);
                         // Skip ourselves (same name + same tcp port on loopback).
@@ -325,7 +325,7 @@ fn receive_loop(cfg: Config, state: State) -> io::Result<()> {
     fs::create_dir_all(&cfg.dir)?;
     let listener = TcpListener::bind(("0.0.0.0", cfg.tcp_port))?;
     println!(
-        "طيّارة ورق جاهزة تستقبل على المنفذ {} — الملفات هتنزل في {}",
+        "Flit جاهزة تستقبل على المنفذ {} — الملفات هتنزل في {}",
         cfg.tcp_port,
         cfg.dir.display()
     );
@@ -357,7 +357,7 @@ fn handle_receive(stream: TcpStream, cfg: &Config, state: &State) -> io::Result<
     let mut header = String::new();
     reader.read_line(&mut header)?;
     let parts: Vec<&str> = header.split_whitespace().collect();
-    if parts.len() < 5 || parts[0] != "TAYARA1" || parts[1] != "FILE" {
+    if parts.len() < 5 || parts[0] != "FLIT1" || parts[1] != "FILE" {
         let _ = writer.write_all(b"ERR bad-header\n");
         return Err(io::Error::new(io::ErrorKind::InvalidData, "bad header"));
     }
@@ -372,7 +372,7 @@ fn handle_receive(stream: TcpStream, cfg: &Config, state: &State) -> io::Result<
 
     fs::create_dir_all(&cfg.dir)?;
     let final_path = unique_path(&cfg.dir, &filename);
-    let tmp_path = cfg.dir.join(format!(".tayara-{}-{}.part", now_secs(), filename));
+    let tmp_path = cfg.dir.join(format!(".flit-{}-{}.part", now_secs(), filename));
     writer.write_all(b"READY\n")?;
     writer.flush()?;
 
@@ -441,7 +441,7 @@ fn send_stream<R: Read>(
     let mut writer = stream.try_clone()?;
     let mut reader_sock = BufReader::new(stream);
     let header = format!(
-        "TAYARA1 FILE {} 00000000 {} {}\n",
+        "FLIT1 FILE {} 00000000 {} {}\n",
         size,
         percent_encode(filename),
         percent_encode(sender_name)
@@ -690,7 +690,7 @@ fn handle_http(stream: TcpStream, cfg: &Config, state: &State) -> io::Result<()>
             let from = query_param(&query, "from").unwrap_or_else(|| "الموبايل".into());
             fs::create_dir_all(&cfg.dir).ok();
             let final_path = unique_path(&cfg.dir, &filename);
-            let tmp_path = cfg.dir.join(format!(".tayara-{}-{}.part", now_secs(), filename));
+            let tmp_path = cfg.dir.join(format!(".flit-{}-{}.part", now_secs(), filename));
             set_progress(state, 0.0, &format!("طيارة جاية من {from} شايلة {filename}"));
             if cfg.overlay {
                 overlay::fly(-1, &filename);
@@ -756,7 +756,7 @@ fn handle_http(stream: TcpStream, cfg: &Config, state: &State) -> io::Result<()>
                         let meta = e.metadata().ok()?;
                         if !meta.is_file() { return None; }
                         let name = e.file_name().to_string_lossy().into_owned();
-                        if name.starts_with(".tayara-") { return None; }
+                        if name.starts_with(".flit-") { return None; }
                         let modified = meta
                             .modified()
                             .ok()
@@ -823,14 +823,14 @@ fn ui_loop(cfg: Config, state: State) -> io::Result<()> {
 
 fn print_help() {
     println!(
-        "طيّارة ورق — نقل ملفات بين أجهزة نفس الشبكة\n\n\
+        "Flit — نقل ملفات بين أجهزة نفس الشبكة\n\n\
          الاستخدام:\n\
-         \x20 tayara-waraqa                     شغل البرنامج وافتح الواجهة\n\
-         \x20 tayara-waraqa peers               دور على أجهزة شغالة على الشبكة\n\
-         \x20 tayara-waraqa send <ملف>          ابعت ملف لأول جهاز تلاقيه\n\
-         \x20 tayara-waraqa send <ملف> --to 192.168.1.5:47821\n\
-         \x20 tayara-waraqa text \"رسالة\"        ابعت رسالة نصية\n\
-         \x20 tayara-waraqa fly                 جرب الطيارة فوق سطح المكتب\n\n\
+         \x20 flit                     شغل البرنامج وافتح الواجهة\n\
+         \x20 flit peers               دور على أجهزة شغالة على الشبكة\n\
+         \x20 flit send <ملف>          ابعت ملف لأول جهاز تلاقيه\n\
+         \x20 flit send <ملف> --to 192.168.1.5:47821\n\
+         \x20 flit text \"رسالة\"        ابعت رسالة نصية\n\
+         \x20 flit fly                 جرب الطيارة فوق سطح المكتب\n\n\
          اختيارات:\n\
          \x20 --name <اسم>        اسم جهازك اللي يظهر للباقيين\n\
          \x20 --dir <مجلد>        مجلد استقبال الملفات\n\
@@ -912,7 +912,7 @@ fn pick_peer(cfg: &Config, rest: &[String]) -> Option<Peer> {
     }
     let peers = discover(cfg, Duration::from_millis(1500));
     if peers.is_empty() {
-        eprintln!("مش لاقي أجهزة. شغل طيّارة ورق على الجهاز التاني وخليكم على نفس الشبكة.");
+        eprintln!("مش لاقي أجهزة. شغل Flit على الجهاز التاني وخليكم على نفس الشبكة.");
         return None;
     }
     if peers.len() > 1 {
@@ -942,7 +942,7 @@ fn main() {
         }
         "send" => {
             let Some(file) = rest.get(1) else {
-                eprintln!("اكتب اسم الملف: tayara-waraqa send <ملف>");
+                eprintln!("اكتب اسم الملف: flit send <ملف>");
                 std::process::exit(2);
             };
             let Some(peer) = pick_peer(&cfg, &rest) else {
@@ -964,7 +964,7 @@ fn main() {
         }
         "text" => {
             let Some(text) = rest.get(1) else {
-                eprintln!("اكتب الرسالة: tayara-waraqa text \"...\"");
+                eprintln!("اكتب الرسالة: flit text \"...\"");
                 std::process::exit(2);
             };
             let Some(peer) = pick_peer(&cfg, &rest) else {
@@ -979,7 +979,7 @@ fn main() {
             }
         }
         "" => {
-            println!("طيّارة ورق — {} ", cfg.name);
+            println!("Flit — {} ", cfg.name);
             let cfg_disc = cfg.clone();
             thread::spawn(move || {
                 if let Err(e) = discovery_responder(cfg_disc) {

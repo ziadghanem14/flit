@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Tayara Waraqa",
+  "productName": "Flit",
   "version": "0.3.0",
-  "identifier": "com.tayara.waraqa",
+  "identifier": "com.flit.app",
   "build": {
     "frontendDist": "../frontend"
   },
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "طيّارة ورق",
+        "title": "Flit",
         "width": 1080,
         "height": 820,
         "minWidth": 380,

@@ -1,8 +1,8 @@
 [package]
-name = "tayara-waraqa"
+name = "flit"
 version = "0.3.0"
 edition = "2021"
-description = "طيّارة ورق — نقل ملفات بين أجهزة نفس الشبكة على شكل طيارة ورق"
+description = "Flit — نقل ملفات بين أجهزة نفس الشبكة على شكل Flit"
 license = "MIT"
 
 [dependencies]
