@@ -142,6 +142,37 @@
       font:inherit;font-weight:800;padding:13px 26px;cursor:pointer;color:var(--ink)}
     .desk-actions button.main{background:var(--orange);border-color:var(--orange);color:#fff}
   }
+
+  /* ===== أيقونة عايمة على سطح المكتب ===== */
+  #floatIcon{display:none}
+  body.desktop-app{background:transparent;padding:0;overflow:hidden}
+  body.desktop-app .wrap,body.desktop-app nav{display:none}
+  body.desktop-app #desktop{display:none}
+  body.desktop-app #floatIcon{display:grid;place-items:center;position:fixed;inset:0;cursor:grab}
+  #floatIcon .bubble{position:relative;width:104px;height:104px;border-radius:34px;
+    background:linear-gradient(145deg,#f59a4e,#ef8438);display:grid;place-items:center;
+    box-shadow:0 22px 44px rgba(221,113,64,.5);transition:transform .2s}
+  #floatIcon .bubble::after{content:"";position:absolute;inset:-10px;border-radius:42px;
+    border:2px solid rgba(239,132,56,.55);animation:pulse 2.6s ease-out infinite}
+  body.dragging #floatIcon .bubble{transform:scale(1.14) rotate(-4deg)}
+  body.panel-open #floatIcon{display:none}
+  body.panel-open #desktop{display:flex;position:fixed;inset:0;align-items:center;justify-content:center;background:transparent}
+  body.panel-open .stage,body.panel-open .desk-logo,body.panel-open .desk-status,
+  body.panel-open .desk-actions{display:none}
+  body.panel-open .panel{position:relative;inset:auto;opacity:1;transform:none;pointer-events:auto;
+    width:100%;height:100%;border-radius:36px;overflow:auto;padding:28px 30px}
+  .panel .close{position:absolute;top:18px;inset-inline-end:18px;width:40px;height:40px;
+    border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:17px;
+    cursor:pointer;color:var(--muted);display:none}
+  body.panel-open .panel .close{display:block}
+
+  body.panel-open .panel{background:var(--card);border:1px solid var(--line);
+    box-shadow:0 40px 90px rgba(140,95,45,.28);text-align:center}
+  body.panel-open .panel .drop{border:2.5px dashed var(--orange);border-radius:28px;
+    padding:30px 20px;background:#fff6e8;margin-bottom:20px}
+  body.panel-open .panel .drop h3{font-size:27px;margin:14px 0 6px}
+  body.panel-open .panel .drop p{color:var(--muted);margin:0}
+  body.panel-open .panel .to{font-size:14px;font-weight:800;color:var(--muted);margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -214,6 +245,15 @@
 </div>
 
 
+
+<div id="floatIcon" data-tauri-drag-region>
+  <div class="bubble" data-tauri-drag-region>
+    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" data-tauri-drag-region>
+      <path d="M22 2 11 13" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M22 2 15 22l-4-9-9-4Z" fill="#fff"/>
+    </svg>
+  </div>
+</div>
 <div id="desktop">
   <div class="desk-logo">Flit</div>
   <div class="desk-status"><i></i><span id="deskStatus">جاهز للإقلاع</span></div>
@@ -234,7 +274,7 @@
     <h2>اسحب ملفك ناحية الطيارة</h2>
     <p>هيطير للجهاز اللي تختاره على نفس الشبكة</p>
   </div>
-  <div class="panel" id="dropPanel">
+  <div class="panel" id="dropPanel"><button class="close" id="panelClose">✕</button>
     <div class="drop">
       <svg width="64" height="64" viewBox="0 0 24 24" fill="none">
         <path d="M22 2 11 13" stroke="#dd7140" stroke-width="1.2" stroke-linecap="round"/>
@@ -442,6 +482,37 @@ setInterval(()=>{
   if(a&&b)b.textContent=a.textContent;
 },800);
 renderDeskPeers();
+
+
+/* ===== أيقونة عايمة: تكبر Panel عند السحب أو الضغط ===== */
+const isDesktopApp = !/Android|iPhone|iPad/i.test(navigator.userAgent);
+if (isDesktopApp) {
+  document.body.classList.add('desktop-app');
+  const win = window.__TAURI__.window.getCurrentWindow();
+  const LogicalSize = window.__TAURI__.window.LogicalSize;
+  let panelOpen = false;
+  async function openPanel() {
+    if (panelOpen) return;
+    panelOpen = true;
+    document.body.classList.add('panel-open');
+    try { await win.setSize(new LogicalSize(700, 620)); } catch (e) {}
+    loadPeers();
+  }
+  async function closePanel() {
+    if (!panelOpen) return;
+    panelOpen = false;
+    document.body.classList.remove('panel-open', 'dragging');
+    try { await win.setSize(new LogicalSize(150, 150)); } catch (e) {}
+  }
+  document.getElementById('floatIcon').addEventListener('click', openPanel);
+  document.getElementById('panelClose').onclick = closePanel;
+  if (window.__TAURI__.event) {
+    window.__TAURI__.event.listen('tauri://drag-enter', openPanel);
+    window.__TAURI__.event.listen('tauri://drag-drop', () => setTimeout(closePanel, 900));
+  }
+  window.addEventListener('dragenter', openPanel);
+  window.addEventListener('drop', () => setTimeout(closePanel, 900));
+}
 
 loadPeers();
 poll();
