@@ -1,6 +1,6 @@
 [package]
 name = "flit-app"
-version = "0.3.1"
+version = "0.3.2"
 description = "Flit — تطبيق موبايل وكمبيوتر لنقل الملفات على نفس الشبكة"
 edition = "2021"
 publish = false

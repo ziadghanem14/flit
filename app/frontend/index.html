@@ -104,6 +104,44 @@
   nav button.on{background:var(--orange);color:#fff}
   .tab{display:none}
   .tab.on{display:block}
+
+  /* ===== PC: طيارة بس في النص ===== */
+  #desktop{display:none}
+  @media(min-width:900px){
+    body{padding:0}
+    .wrap,nav{display:none}
+    #desktop{display:flex;position:fixed;inset:0;align-items:center;justify-content:center;
+      background:radial-gradient(900px 600px at 50% 42%,#fdf3df 0%,var(--bg) 70%)}
+    .desk-status{position:absolute;top:22px;inset-inline-end:26px;background:var(--card);
+      border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:13px;font-weight:700}
+    .desk-status i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#57b06a;margin-inline-end:7px}
+    .desk-logo{position:absolute;top:22px;inset-inline-start:28px;font-size:26px;font-weight:800;letter-spacing:-.5px}
+    .stage{text-align:center;transition:.35s cubic-bezier(.2,.9,.25,1.2)}
+    .stage .plane{animation:bob 3.4s ease-in-out infinite;filter:drop-shadow(0 26px 30px rgba(221,113,64,.35))}
+    .stage h2{font-size:30px;margin:26px 0 8px}
+    .stage p{color:var(--muted);margin:0;font-size:16px}
+    .orbit{position:relative;width:340px;height:340px;margin:0 auto}
+    .orbit .ring{border-color:rgba(47,154,166,.25)}
+    .orbit .core{inset:27%;background:transparent;box-shadow:none}
+    body.dragging .stage{transform:scale(.82);opacity:.35}
+    .panel{position:absolute;inset:0;margin:auto;width:min(680px,92vw);height:fit-content;
+      background:var(--card);border:1px solid var(--line);border-radius:36px;
+      box-shadow:0 40px 90px rgba(140,95,45,.28);padding:34px 38px;text-align:center;
+      opacity:0;transform:translateY(36px) scale(.94);pointer-events:none;
+      transition:.32s cubic-bezier(.2,.9,.25,1.15)}
+    body.dragging .panel{opacity:1;transform:none;pointer-events:auto}
+    .panel .drop{border:2.5px dashed var(--orange);border-radius:28px;padding:34px 20px;
+      background:#fff6e8;margin-bottom:22px}
+    .panel .drop h3{font-size:27px;margin:14px 0 6px}
+    .panel .drop p{color:var(--muted);margin:0}
+    .panel .to{font-size:14px;font-weight:800;color:var(--muted);margin-bottom:12px}
+    .panel .peer{margin-bottom:10px}
+    .desk-actions{position:absolute;bottom:28px;inset-inline:0;display:flex;gap:12px;
+      justify-content:center}
+    .desk-actions button{border:1px solid var(--line);background:var(--card);border-radius:999px;
+      font:inherit;font-weight:800;padding:13px 26px;cursor:pointer;color:var(--ink)}
+    .desk-actions button.main{background:var(--orange);border-color:var(--orange);color:#fff}
+  }
 </style>
 </head>
 <body>
@@ -173,6 +211,45 @@
     <div class="section">آخر الرحلات</div>
     <div id="logList"><div class="empty">لسه مفيش رحلات</div></div>
   </section>
+</div>
+
+
+<div id="desktop">
+  <div class="desk-logo">Flit</div>
+  <div class="desk-status"><i></i><span id="deskStatus">جاهز للإقلاع</span></div>
+  <div class="stage">
+    <div class="orbit">
+      <div class="ring"></div><div class="ring"></div>
+      <div class="pulse"></div>
+      <span class="dot" style="top:9%;inset-inline-start:26%"></span>
+      <span class="dot" style="top:24%;inset-inline-end:5%;background:var(--orange)"></span>
+      <span class="dot" style="bottom:12%;inset-inline-start:9%"></span>
+      <div class="core">
+        <svg class="plane" width="170" height="170" viewBox="0 0 24 24" fill="none">
+          <path d="M22 2 11 13" stroke="#dd7140" stroke-width=".9" stroke-linecap="round"/>
+          <path d="M22 2 15 22l-4-9-9-4Z" fill="#ef8438"/>
+        </svg>
+      </div>
+    </div>
+    <h2>اسحب ملفك ناحية الطيارة</h2>
+    <p>هيطير للجهاز اللي تختاره على نفس الشبكة</p>
+  </div>
+  <div class="panel" id="dropPanel">
+    <div class="drop">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none">
+        <path d="M22 2 11 13" stroke="#dd7140" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M22 2 15 22l-4-9-9-4Z" fill="#ef8438"/>
+      </svg>
+      <h3>سيبه هنا وهيطير</h3>
+      <p id="dropHint">اختار الجهاز اللي هيستلم</p>
+    </div>
+    <div class="to">هيروح لمين؟</div>
+    <div id="deskPeers"></div>
+  </div>
+  <div class="desk-actions">
+    <button class="main" id="deskPick">اختار ملفات</button>
+    <button id="deskRefresh">دور على أجهزة</button>
+  </div>
 </div>
 
 <div class="progress-card" id="progressCard">
@@ -323,6 +400,49 @@ async function poll() {
   } catch (e) {}
   setTimeout(poll, 700);
 }
+
+/* ===== PC drag panel ===== */
+function renderDeskPeers(){
+  const box=document.getElementById('deskPeers');
+  if(!box)return;
+  if(!peers.length){
+    box.innerHTML='<div class="empty">مش لاقي أجهزة — افتح Flit على الجهاز التاني على نفس الواي فاي</div>';
+    return;
+  }
+  if(!selected||!peers.find(p=>p.addr===selected))selected=peers[0].addr;
+  box.innerHTML=peers.map(p=>`
+    <button class="peer ${p.addr===selected?'sel':''}" data-addr="${p.addr}">
+      <span class="avatar">${deviceIcon}</span>
+      <span><b>${p.name}</b><span>${p.addr}</span></span>
+      <span class="check">${p.addr===selected?checkIcon:''}</span>
+    </button>`).join('');
+  box.querySelectorAll('.peer').forEach(el=>el.onclick=()=>{
+    selected=el.dataset.addr;renderPeers();renderDeskPeers();
+  });
+  const hint=document.getElementById('dropHint');
+  if(hint)hint.textContent='هيطير إلى '+peerName();
+}
+const _renderPeers=renderPeers;
+renderPeers=function(){_renderPeers();renderDeskPeers();};
+
+let dragDepth=0;
+window.addEventListener('dragenter',e=>{e.preventDefault();dragDepth++;document.body.classList.add('dragging');});
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('dragleave',e=>{dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)document.body.classList.remove('dragging');});
+window.addEventListener('drop',e=>{e.preventDefault();dragDepth=0;document.body.classList.remove('dragging');});
+if(window.__TAURI__.event){
+  window.__TAURI__.event.listen('tauri://drag-enter',()=>document.body.classList.add('dragging'));
+  window.__TAURI__.event.listen('tauri://drag-leave',()=>document.body.classList.remove('dragging'));
+  window.__TAURI__.event.listen('tauri://drag-drop',()=>document.body.classList.remove('dragging'));
+}
+document.getElementById('deskPick').onclick=()=>document.getElementById('file').click();
+document.getElementById('deskRefresh').onclick=loadPeers;
+setInterval(()=>{
+  const a=document.getElementById('status'),b=document.getElementById('deskStatus');
+  if(a&&b)b.textContent=a.textContent;
+},800);
+renderDeskPeers();
+
 loadPeers();
 poll();
 setInterval(loadPeers, 15000);

@@ -1,6 +1,6 @@
 [package]
 name = "flit"
-version = "0.3.1"
+version = "0.3.2"
 edition = "2021"
 description = "Flit — نقل ملفات بين أجهزة نفس الشبكة على شكل Flit"
 license = "MIT"
