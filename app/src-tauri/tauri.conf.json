@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Flit",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "identifier": "com.flit.app",
   "build": {
     "frontendDist": "../frontend"
@@ -37,6 +37,20 @@
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.ico"
-    ]
+    ],
+    "publisher": "Ziad Ghanem",
+    "shortDescription": "Send files between your devices on the same network",
+    "longDescription": "Flit turns your files into a paper plane that flies between your phone and computer on the same Wi-Fi. No internet quota, no cables.",
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "icons/installer-header.bmp",
+        "sidebarImage": "icons/installer-sidebar.bmp",
+        "installMode": "currentUser",
+        "languages": [
+          "English"
+        ]
+      }
+    }
   }
 }
