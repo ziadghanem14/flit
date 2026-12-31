@@ -49,6 +49,26 @@ jobs:
       - name: Init Android project
         working-directory: app/src-tauri
         run: cargo tauri android init
+
+      - name: Add network permissions for LAN discovery
+        run: |
+          manifest=app/src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          python3 - "$manifest" <<'EOF'
+          import pathlib, sys
+          p = pathlib.Path(sys.argv[1]); s = p.read_text()
+          perms = [
+            "android.permission.INTERNET",
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.ACCESS_WIFI_STATE",
+            "android.permission.CHANGE_WIFI_MULTICAST_STATE",
+          ]
+          for perm in perms:
+              if perm not in s:
+                  s = s.replace("</manifest>",
+                      f'    <uses-permission android:name="{perm}" />\n</manifest>')
+          p.write_text(s)
+          print(p.read_text())
+          EOF
       - name: Build APK
         working-directory: app/src-tauri
         run: cargo tauri android build --apk --debug --target aarch64
@@ -57,6 +77,18 @@ jobs:
           apk=$(find app/src-tauri/gen/android -name '*.apk' | head -1)
           cp "$apk" Flit.apk
           ls -lh Flit.apk
+
+      - name: Verify APK (signature, permissions, native lib)
+        run: |
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          "$BT/apksigner" verify --verbose Flit.apk
+          "$BT/aapt" dump permissions Flit.apk
+          "$BT/aapt" dump badging Flit.apk | head -5
+          unzip -l Flit.apk | grep -E "lib/arm64-v8a/libflit_lib.so"
+          for perm in INTERNET ACCESS_NETWORK_STATE ACCESS_WIFI_STATE CHANGE_WIFI_MULTICAST_STATE; do
+            "$BT/aapt" dump permissions Flit.apk | grep -q "$perm" || { echo "MISSING $perm"; exit 1; }
+          done
+          echo "APK verified: signed, permissions present, arm64 native lib inside"
       - uses: actions/upload-artifact@v4
         with:
           name: Flit-Android
