@@ -234,6 +234,29 @@ fn discover(my_name: &str, wait: Duration) -> Vec<Peer> {
     let msg = format!("FLIT1 DISCOVER {} {}", percent_encode(my_name), TCP_PORT);
     let _ = socket.send_to(msg.as_bytes(), ("255.255.255.255", DISCOVERY_PORT));
     let _ = socket.send_to(msg.as_bytes(), ("127.0.0.1", DISCOVERY_PORT));
+    // أندرويد يحجب البث العام غالبًا، فنبحث أيضًا بمراسلة كل عنوان
+    // في الشبكة المحلية مباشرة (unicast) حتى يظهر الجهاز على الهاتف.
+    if let Ok(probe) = UdpSocket::bind(("0.0.0.0", 0)) {
+        if probe.connect(("8.8.8.8", 80)).is_ok() {
+            if let Ok(local) = probe.local_addr() {
+                if let std::net::IpAddr::V4(ip) = local.ip() {
+                    let o = ip.octets();
+                    if o[0] == 192 || o[0] == 10 || (o[0] == 172 && (16..32).contains(&o[1])) {
+                        for host in 1..=254u8 {
+                            if host == o[3] {
+                                continue;
+                            }
+                            let target = std::net::SocketAddrV4::new(
+                                std::net::Ipv4Addr::new(o[0], o[1], o[2], host),
+                                DISCOVERY_PORT,
+                            );
+                            let _ = socket.send_to(msg.as_bytes(), target);
+                        }
+                    }
+                }
+            }
+        }
+    }
     let start = Instant::now();
     let mut seen: HashSet<SocketAddr> = HashSet::new();
     let mut buf = [0u8; 512];
