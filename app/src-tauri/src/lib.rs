@@ -682,16 +682,26 @@ pub fn run() {
     let name = device_name();
     tauri::Builder::default()
         .setup(move |app| {
-            let dir = app
-                .path()
-                .download_dir()
-                .map(|d| d.join("Flit"))
-                .unwrap_or_else(|_| {
-                    app.path()
-                        .app_data_dir()
-                        .map(|d| d.join("Flit"))
-                        .unwrap_or_else(|_| PathBuf::from("Flit"))
-                });
+            // على أندرويد نحفظ في فولدر التنزيلات العام حتى تظهر
+            // الملفات في مدير الملفات، لا في مكان خاص بالتطبيق.
+            let public_downloads = PathBuf::from("/storage/emulated/0/Download/Flit");
+            let dir = if cfg!(target_os = "android")
+                && fs::create_dir_all(&public_downloads).is_ok()
+                && fs::write(public_downloads.join(".flit-probe"), b"ok").is_ok()
+            {
+                let _ = fs::remove_file(public_downloads.join(".flit-probe"));
+                public_downloads
+            } else {
+                app.path()
+                    .download_dir()
+                    .map(|d| d.join("Flit"))
+                    .unwrap_or_else(|_| {
+                        app.path()
+                            .app_data_dir()
+                            .map(|d| d.join("Flit"))
+                            .unwrap_or_else(|_| PathBuf::from("Flit"))
+                    })
+            };
             let _ = fs::create_dir_all(&dir);
             app.manage(AppState {
                 shared: shared.clone(),
